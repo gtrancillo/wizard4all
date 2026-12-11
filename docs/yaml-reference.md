@@ -22,7 +22,7 @@ on_submit: [...]
 ```yaml
 steps:
   - id: duration              # unique
-    title: "How long?"
+    title: "How long?"        # optional: omit it on a step to save space
     description: "Planned return: {{ state('ha', 'input_datetime.x') }}"   # templates allowed
     show_if: {field: other, equals: 1}                                       # optional
     fields:

@@ -224,3 +224,10 @@ def test_show_title_flag_reaches_the_view():
     v = lambda m: runner_view(Wizard.model_validate(m), "x", "en", None, lambda *a: None, lambda *a: None)
     assert v(base)["show_title"] is True
     assert v({**base, "show_title": False})["show_title"] is False
+
+
+def test_step_title_is_optional():
+    from wizard4all.models import Wizard
+    from wizard4all.engine import runner_view
+    m = Wizard.model_validate({"title": "T", "steps": [{"id": "s", "fields": [{"id": "a", "type": "text", "label": "A"}]}]})
+    assert runner_view(m, "x", "en", None, lambda *a: None, lambda *a: None)["steps"][0]["title"] in ("", None)

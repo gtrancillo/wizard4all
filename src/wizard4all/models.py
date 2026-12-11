@@ -87,7 +87,7 @@ class Field_(Strict):
 
 class Step(Strict):
     id: str
-    title: I18n
+    title: Optional[I18n] = None     # optional: leave it out to save vertical space (phones)
     description: Optional[I18n] = None
     show_if: Optional[dict] = None
     fields: list[Field_] = []

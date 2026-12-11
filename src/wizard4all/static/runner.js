@@ -105,7 +105,7 @@
 
     async function render() {
       const vs = steps(), onSummary = idx >= vs.length; let body = '';
-      if (!onSummary) { const s = vs[idx]; body = `<h2>${esc(s.title)}</h2>${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
+      if (!onSummary) { const s = vs[idx]; body = `${s.title ? `<h2>${esc(s.title)}</h2>` : ''}${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
       else body = `<h2>${t.summary}</h2><p class="d">${t.review}</p><div class="sum" id="sum">${t.calc}</div><div id="res"></div>`;
       el.innerHTML = `<div class="wz">${view.show_title === false ? '' : `<h1>${esc(view.emoji || '')} ${esc(view.title)}</h1>`}<div class="bar"><i></i></div><div class="count"></div>
         <div class="card">${body}<div class="nav">${idx > 0 && !only ? `<button class="btn-back" id="back">${t.back}</button>` : ''}
