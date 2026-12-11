@@ -1,0 +1,51 @@
+# A small order form that shows the main ideas: several steps, different field types,
+# a step that only appears when needed (delivery), a summary, and where destinations go.
+title: {en: "Pizza order", es: "Pedido de pizza"}
+emoji: 🍕
+accent: "#e5484d"
+description: {en: "Steps, conditions and a summary", es: "Pasos, condiciones y resumen"}
+submit_label: {en: "Order", es: "Pedir"}
+done_message: {en: "Order received!", es: "¡Pedido recibido!"}
+summary:
+  en: "{{ size }} pizza{{ ' with ' ~ toppings | join(', ') if toppings else '' }} · {{ 'delivery to ' ~ address if delivery else 'pick-up' }}"
+  es: "Pizza {{ size }}{{ ' con ' ~ toppings | join(', ') if toppings else '' }} · {{ 'envío a ' ~ address if delivery else 'retiro en local' }}"
+steps:
+  - id: pizza
+    title: {en: "Your pizza", es: "Tu pizza"}
+    fields:
+      - id: size
+        type: chips
+        label: {en: Size, es: Tamaño}
+        default: medium
+        options:
+          - {value: small, label: {en: Small, es: Chica}}
+          - {value: medium, label: {en: Medium, es: Mediana}}
+          - {value: large, label: {en: Large, es: Grande}}
+      - id: toppings
+        type: multichips
+        label: {en: Toppings, es: Ingredientes}
+        options:
+          - {value: cheese, label: {en: Extra cheese, es: Extra queso}}
+          - {value: mushrooms, label: {en: Mushrooms, es: Champiñones}}
+          - {value: olives, label: {en: Olives, es: Aceitunas}}
+          - {value: ham, label: {en: Ham, es: Jamón}}
+  - id: how
+    title: {en: "Delivery or pick-up?", es: "¿Envío o retiro?"}
+    fields:
+      - {id: delivery, type: toggle, label: {en: Delivery, es: Envío}, text: {en: "Deliver to my address", es: "Enviar a mi domicilio"}, default: false}
+  - id: where
+    title: {en: "Where should we deliver?", es: "¿A dónde lo enviamos?"}
+    show_if: {field: delivery, equals: true}       # only shown when delivery is on
+    fields:
+      - {id: address, type: text, label: {en: Address, es: Dirección}, required: true, min_length: 5}
+      - {id: when, type: time, label: {en: "Preferred time", es: "Hora preferida"}}
+on_submit: []
+# Where do the answers go? Add destinations here (see docs/yaml-reference.md), for example:
+#
+# on_submit:
+#   - type: webhook
+#     url: https://example.com/orders
+#     body: {size: "{{ size }}", toppings: "{{ toppings }}", delivery: "{{ delivery }}"}
+#   - type: mqtt
+#     connection: broker
+#     topic: "orders/{{ wizard.id }}"

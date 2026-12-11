@@ -1,0 +1,11 @@
+# Changelog
+All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
+
+## [0.1.0] - 2026-12-11
+### Added
+- Wizards defined in YAML: steps, fields (`text`, `textarea`, `number`, `slider`, `toggle`, `select`, `chips`, `multichips`, `date`, `time`, `info`), conditions (`show_if`), validation, live defaults, sandboxed Jinja templates, texts in several languages.
+- Destinations: webhook, Home Assistant, MQTT, local command (disabled unless `WIZARD4ALL_ALLOW_COMMANDS=1`).
+- Visual no-code editor (`/editor`) with live preview, dry-run, drag & reorder and a YAML tab.
+- Runner UI in English and Spanish, submission history.
+- Optional Home Assistant integration: sidebar panel and `wizard4all.get_url` service (not yet tested inside a real Home Assistant).
+- Docker image, CI (tests, HACS, hassfest), examples `hello`, `pizza`, `survey`.

@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Servidor Wizard4All",
+        "description": "Dirección de tu servidor Wizard4All (la app independiente).",
+        "data": {
+          "url": "URL del servidor",
+          "title": "Título en la barra lateral",
+          "icon": "Icono"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar (GET /healthz)."
+    },
+    "abort": {
+      "already_configured": "Este servidor ya está configurado."
+    }
+  },
+  "services": {
+    "get_url": {
+      "name": "Obtener URL del wizard",
+      "description": "Devuelve la URL que abre un wizard, para notificaciones o botones.",
+      "fields": {
+        "wizard": {
+          "name": "Wizard",
+          "description": "Id del wizard (nombre de archivo sin .yaml)."
+        },
+        "lang": {
+          "name": "Idioma",
+          "description": "Opcional: en, es…"
+        }
+      }
+    }
+  }
+}

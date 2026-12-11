@@ -1,0 +1,7 @@
+DOMAIN = "wizard4all"
+CONF_URL = "url"
+CONF_TITLE = "title"
+CONF_ICON = "icon"
+DEFAULT_TITLE = "Wizard4All"
+DEFAULT_ICON = "mdi:wizard-hat"
+PANEL_PATH = "wizard4all"

@@ -1,0 +1,19 @@
+# Shows a slider, a conditional follow-up question, a textarea and validation.
+title: {en: "Quick survey", es: "Encuesta rápida"}
+emoji: 📝
+accent: "#2fb86a"
+description: {en: "A slider and a follow-up that depends on the answer", es: "Un slider y una pregunta que depende de la respuesta"}
+done_message: {en: "Thank you for your feedback!", es: "¡Gracias por tu opinión!"}
+summary: "{{ rating }}/5"
+steps:
+  - id: rate
+    title: {en: "How was it?", es: "¿Cómo estuvo?"}
+    fields:
+      - {id: rating, type: slider, label: {en: Rating, es: Valoración}, min: 1, max: 5, default: 4, required: true}
+      - {id: topics, type: multichips, label: {en: "What stood out?", es: "¿Qué destacó?"}, options: [Speed, Design, Price, Support]}
+  - id: improve
+    title: {en: "What could be better?", es: "¿Qué podría mejorar?"}
+    show_if: {field: rating, lt: 3}                # only when the rating is below 3
+    fields:
+      - {id: details, type: textarea, label: {en: Details, es: Detalles}, required: true, min_length: 10, hint: {en: "At least 10 characters", es: "Al menos 10 caracteres"}}
+on_submit: []

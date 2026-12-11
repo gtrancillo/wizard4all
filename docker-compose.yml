@@ -1,0 +1,15 @@
+services:
+  wizard4all:
+    build: .
+    # image: ghcr.io/gtrancillo/wizard4all:latest     # once published
+    container_name: wizard4all
+    restart: unless-stopped
+    ports: ["8099:8099"]
+    environment:
+      HA_URL: "http://homeassistant.local:8123"
+      HA_TOKEN: ""                 # long-lived token (only if a wizard talks to Home Assistant)
+      # WIZARD4ALL_ADMIN_TOKEN: ""   # protects the editor/admin API
+      # WIZARD4ALL_EDITOR: "1"       # "0" disables the editor completely
+      # WIZARD4ALL_ALLOW_COMMANDS: "0"
+    volumes:
+      - ./data:/data               # config.yaml + wizards/*.yaml (+ history.jsonl)

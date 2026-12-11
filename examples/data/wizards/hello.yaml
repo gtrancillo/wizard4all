@@ -1,0 +1,14 @@
+# The simplest wizard: one step, two fields. No destinations, so "Confirm" just saves the answers
+# (see the History tab in the editor). Copy this file to start your own.
+title: {en: "Hello", es: "Hola"}
+emoji: 👋
+description: {en: "Your first wizard", es: "Tu primer wizard"}
+done_message: {en: "Thanks!", es: "¡Gracias!"}
+summary: {en: "Hello {{ name }}!", es: "¡Hola {{ name }}!"}
+steps:
+  - id: you
+    title: {en: "What's your name?", es: "¿Cómo te llamás?"}
+    fields:
+      - {id: name, type: text, label: {en: Name, es: Nombre}, required: true}
+      - {id: happy, type: toggle, label: {en: Mood, es: Ánimo}, text: {en: "I'm having a good day", es: "Estoy teniendo un buen día"}, default: true}
+on_submit: []

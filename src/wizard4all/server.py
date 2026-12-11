@@ -1,0 +1,242 @@
+import json
+import os
+import pathlib
+import time
+from typing import Any, Optional
+import yaml
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import ValidationError
+
+from . import __version__
+from .actions import run_actions
+from .config import WizardStore, dump_yaml, format_errors, load_config
+from .connections import Connections
+from .engine import AnswerError, clean_answers, runner_view
+from .i18n import tr
+from .models import Wizard
+from .templating import make_context, render_str
+
+STATIC = pathlib.Path(__file__).parent / "static"
+
+
+def create_app(data_dir: Optional[str] = None) -> FastAPI:
+    data = pathlib.Path(data_dir or os.environ.get("WIZARD4ALL_DATA", "./data")).resolve()
+    data.mkdir(parents=True, exist_ok=True)
+    seed = os.environ.get("WIZARD4ALL_SEED")        # folder with example data copied once into an empty data dir
+    if seed and pathlib.Path(seed).is_dir() and not list((data / "wizards").glob("*.yaml")):
+        import shutil
+        shutil.copytree(seed, data, dirs_exist_ok=True)
+    store = WizardStore(data / "wizards")
+    editor_on = os.environ.get("WIZARD4ALL_EDITOR", "1") != "0"
+    admin_token = os.environ.get("WIZARD4ALL_ADMIN_TOKEN", "")
+    allow_commands = os.environ.get("WIZARD4ALL_ALLOW_COMMANDS", "0") == "1"
+    history_file = data / "history.jsonl"
+
+    app = FastAPI(title="Wizard4All", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+
+    def conns() -> Connections:  # config.yaml is re-read each time, like wizards
+        return Connections(load_config(data / "config.yaml"))
+
+    def tz() -> Optional[str]:
+        return load_config(data / "config.yaml").timezone or os.environ.get("TZ") or None
+
+    def admin(x_admin_token: str = Header(default="")):
+        if not editor_on:
+            raise HTTPException(404, "editor disabled")
+        if admin_token and x_admin_token != admin_token:
+            raise HTTPException(401, "admin token required")
+
+    def load_or_404(wid: str) -> Wizard:
+        try:
+            return store.load(wid)
+        except KeyError:
+            raise HTTPException(404, "wizard not found")
+        except ValidationError as e:
+            raise HTTPException(422, {"errors": format_errors(e)})
+        except yaml.YAMLError as e:
+            raise HTTPException(422, {"errors": [{"path": "", "message": f"invalid YAML: {e}"}]})
+
+    # ------------------------------------------------------------------ public
+    @app.get("/healthz")
+    async def health():
+        return {"ok": True, "version": __version__}
+
+    @app.get("/api/info")
+    async def info():
+        return {"version": __version__, "editor": editor_on, "admin_token_required": bool(admin_token),
+                "commands_allowed": allow_commands}
+
+    @app.get("/api/wizards")
+    async def list_wizards(lang: str = "en"):
+        out = []
+        for wid in store.ids():
+            try:
+                w = store.load(wid)
+                out.append({"id": wid, "title": tr(w.title, lang), "emoji": w.emoji,
+                            "description": tr(w.description, lang) or ""})
+            except Exception as e:  # noqa: BLE001
+                out.append({"id": wid, "title": wid, "emoji": "⚠️", "description": "invalid wizard", "invalid": True})
+        return out
+
+    def view_of(w: Wizard, wid: str, lang: str) -> dict:
+        c = conns()
+        return runner_view(w, wid, lang, tz(), c.state_fn(), c.fetch_default)
+
+    @app.get("/api/wizards/{wid}")
+    async def get_wizard(wid: str, lang: str = "en"):
+        return view_of(load_or_404(wid), wid, lang)
+
+    def ctx_for(w: Wizard, wid: str, answers: dict) -> dict:
+        c = conns()
+        return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid}})
+
+    def answers_or_400(w: Wizard, raw: dict) -> dict:
+        try:
+            return clean_answers(w, raw or {})
+        except AnswerError as e:
+            raise HTTPException(400, {"errors": [{"path": k, "message": v} for k, v in e.errors.items()]})
+
+    def render_summary(w: Wizard, wid: str, answers: dict, lang: str) -> str:
+        tpl = tr(w.summary, lang)
+        if not tpl:
+            return ""
+        try:
+            return str(render_str(tpl, ctx_for(w, wid, answers)))
+        except Exception as e:  # noqa: BLE001
+            return f"(summary error: {e})"
+
+    @app.post("/api/wizards/{wid}/preview")
+    async def preview(wid: str, request: Request, lang: str = "en"):
+        w = load_or_404(wid)
+        answers = answers_or_400(w, (await request.json()).get("answers", {}))
+        return {"summary": render_summary(w, wid, answers, lang)}
+
+    @app.post("/api/wizards/{wid}/submit")
+    async def submit(wid: str, request: Request, lang: str = "en"):
+        w = load_or_404(wid)
+        answers = answers_or_400(w, (await request.json()).get("answers", {}))
+        results = await run_actions(w, answers, ctx_for(w, wid, answers), conns(), allow_commands)
+        ok = all(r["ok"] for r in results)
+        if w.history:
+            with history_file.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"ts": time.time(), "wizard": wid, "answers": answers, "ok": ok,
+                                     "results": [{k: v for k, v in r.items() if k != "plan"} for r in results]},
+                                    ensure_ascii=False, default=str) + "\n")
+        body = {"ok": ok, "message": tr(w.done_message, lang) or "", "results": results}
+        return JSONResponse(body, status_code=200 if ok else 502)
+
+    # ------------------------------------------------------------------ admin / editor
+    def wizard_payload(wid: str) -> dict:
+        text = store.read_text(wid)
+        return {"id": wid, "yaml": text, "model": yaml.safe_load(text) or {}}
+
+    @app.get("/api/admin/schema", dependencies=[Depends(admin)])
+    async def schema():
+        c = load_config(data / "config.yaml")
+        return {"connections": {k: v.type for k, v in c.connections.items()},
+                "commands_allowed": allow_commands,
+                "field_types": ["text", "textarea", "number", "slider", "toggle", "select", "chips",
+                                "multichips", "date", "time", "info"]}
+
+    @app.get("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
+    async def admin_get(wid: str):
+        try:
+            return wizard_payload(wid)
+        except KeyError:
+            raise HTTPException(404, "wizard not found")
+
+    def validate_model(model: Any) -> Wizard:
+        try:
+            return Wizard.model_validate(model)
+        except ValidationError as e:
+            raise HTTPException(422, {"errors": format_errors(e)})
+
+    def parse_yaml(text: str) -> Any:
+        try:
+            return yaml.safe_load(text) or {}
+        except yaml.YAMLError as e:
+            raise HTTPException(422, {"errors": [{"path": "", "message": f"invalid YAML: {e}"}]})
+
+    @app.post("/api/admin/validate", dependencies=[Depends(admin)])
+    async def admin_validate(request: Request):
+        body = await request.json()
+        model = parse_yaml(body["yaml"]) if "yaml" in body else body.get("model")
+        w = validate_model(model)
+        dumped = json.loads(w.model_dump_json(exclude_none=True, exclude_unset=True))
+        return {"ok": True, "model": dumped, "yaml": dump_yaml(dumped)}
+
+    @app.put("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
+    async def admin_put(wid: str, request: Request):
+        """Body: {model: {...}} or {yaml: "..."}. Validated before touching the file."""
+        body = await request.json()
+        try:
+            store.path(wid)
+        except KeyError:
+            raise HTTPException(400, "invalid id: use lowercase letters, digits, - or _")
+        if "yaml" in body:
+            model, text = parse_yaml(body["yaml"]), body["yaml"]
+        else:
+            model = body.get("model")
+            text = None
+        w = validate_model(model)
+        if any(a.type == "command" for a in w.on_submit) and not allow_commands:
+            raise HTTPException(422, {"errors": [{"path": "on_submit", "message":
+                                      "command actions are disabled on this server (WIZARD4ALL_ALLOW_COMMANDS=1)"}]})
+        if text is None:
+            text = dump_yaml(json.loads(w.model_dump_json(exclude_none=True, exclude_unset=True)))
+        store.save_text(wid, text)
+        return wizard_payload(wid)
+
+    @app.delete("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
+    async def admin_delete(wid: str):
+        try:
+            store.delete(wid)
+        except KeyError:
+            raise HTTPException(404, "wizard not found")
+        return {"ok": True}
+
+    @app.post("/api/admin/preview-model", dependencies=[Depends(admin)])
+    async def preview_model(request: Request, lang: str = "en"):
+        """Runner view of an unsaved model (live preview in the editor)."""
+        body = await request.json()
+        w = validate_model(body["model"])
+        view = view_of(w, body.get("id", "preview"), lang)
+        answers = None
+        if "answers" in body:
+            answers = answers_or_400(w, body["answers"])
+            view["summary"] = render_summary(w, "preview", answers, lang)
+        return view
+
+    @app.post("/api/admin/dry-run", dependencies=[Depends(admin)])
+    async def dry_run(request: Request, lang: str = "en"):
+        """Renders every on_submit action with the given answers WITHOUT sending anything."""
+        body = await request.json()
+        w = validate_model(body["model"])
+        answers = answers_or_400(w, body.get("answers", {}))
+        results = await run_actions(w, answers, ctx_for(w, body.get("id", "preview"), answers), conns(),
+                                    allow_commands, dry_run=True)
+        return {"answers": answers, "summary": render_summary(w, "preview", answers, lang), "results": results}
+
+    @app.get("/api/admin/history", dependencies=[Depends(admin)])
+    async def history(limit: int = Query(50, le=500)):
+        if not history_file.is_file():
+            return []
+        lines = history_file.read_text(encoding="utf-8").splitlines()[-limit:]
+        return [json.loads(x) for x in reversed(lines)]
+
+    # ------------------------------------------------------------------ static
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.get("/")
+    async def index():
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/editor")
+    async def editor_page():
+        if not editor_on:
+            raise HTTPException(404, "editor disabled")
+        return FileResponse(STATIC / "editor.html")
+
+    return app

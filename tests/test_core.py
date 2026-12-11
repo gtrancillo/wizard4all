@@ -1,0 +1,217 @@
+import json
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+from wizard4all.conditions import evaluate, validate_condition
+from wizard4all.engine import AnswerError, clean_answers
+from wizard4all.models import Wizard
+from wizard4all.templating import make_context, render
+from wizard4all.server import create_app
+
+
+def wiz(extra=None):
+    d = {"title": "T", "steps": [
+        {"id": "a", "title": "A", "fields": [
+            {"id": "n", "type": "number", "min": 1, "max": 10, "required": True},
+            {"id": "mood", "type": "chips", "options": [1, 2, 3], "default": 1},
+        ]},
+        {"id": "b", "title": "B", "show_if": {"field": "mood", "equals": 2},
+         "fields": [{"id": "why", "type": "text", "required": True}]},
+    ]}
+    d.update(extra or {})
+    return Wizard.model_validate(d)
+
+
+def test_conditions():
+    a = {"x": 5, "t": True, "s": "b"}
+    assert evaluate({"field": "x", "gt": 3}, a) and not evaluate({"field": "x", "lt": 3}, a)
+    assert evaluate({"field": "s", "in": ["a", "b"]}, a)
+    assert evaluate({"all": [{"field": "t", "truthy": True}, {"not": {"field": "s", "equals": "z"}}]}, a)
+    assert evaluate({"any": [{"field": "s", "equals": "z"}, {"field": "x", "equals": 5}]}, a)
+    with pytest.raises(ValueError):
+        validate_condition({"field": "x"})
+    with pytest.raises(ValueError):
+        validate_condition({"field": "x", "equals": 1, "gt": 2})
+
+
+def test_clean_answers_visibility_and_types():
+    w = wiz()
+    assert clean_answers(w, {"n": "4", "mood": "1", "why": "ignored"}) == {"n": 4, "mood": 1}
+    with pytest.raises(AnswerError) as e:
+        clean_answers(w, {"n": "4", "mood": "2"})          # step b now visible -> why required
+    assert "why" in e.value.errors
+    with pytest.raises(AnswerError) as e:
+        clean_answers(w, {"n": "99", "mood": "1"})
+    assert "n" in e.value.errors
+    with pytest.raises(AnswerError):
+        clean_answers(w, {"n": 3, "mood": "77"})           # not an option
+
+
+def test_template_native_types_and_strings():
+    ctx = make_context({"days": 7, "on": True})
+    out = render({"d": "{{ days }}", "b": "{{ on }}", "s": "x {{ days }}", "l": ["{{ days + 1 }}"]}, ctx)
+    assert out == {"d": 7, "b": True, "s": "x 7", "l": [8]}
+    assert render("{{ (now() + timedelta(days=days)).year > 2000 }}", ctx) is True
+
+
+def test_sandbox_blocks_attribute_escape():
+    with pytest.raises(Exception):
+        render("{{ ''.__class__.__mro__[1].__subclasses__() }}", make_context({}))
+
+
+def test_model_rejects_bad_things():
+    with pytest.raises(Exception):
+        Wizard.model_validate({"title": "x", "steps": [{"id": "a", "title": "a", "fields": [{"id": "1bad"}]}]})
+    with pytest.raises(Exception):
+        Wizard.model_validate({"title": "x", "steps": [{"id": "a", "title": "a", "fields": [{"id": "f", "type": "select"}]}]})
+    with pytest.raises(Exception):
+        Wizard.model_validate({"title": "x", "steps": [{"id": "a", "title": "a"}], "on_submit": [{"type": "homeassistant", "connection": "ha"}]})
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "config.yaml").write_text(yaml.safe_dump({"connections": {
+        "ha": {"type": "homeassistant", "url": "http://ha.test:8123", "token": "TKN"},
+        "api": {"type": "http", "base_url": "http://api.test"}}}))
+    (tmp_path / "wizards" / "demo.yaml").write_text(yaml.safe_dump({
+        "title": {"en": "Demo", "es": "Demostración"}, "summary": "{{ n }} dias",
+        "steps": [{"id": "a", "title": {"en": "A", "es": "Uno"}, "fields": [
+            {"id": "n", "type": "slider", "min": 1, "max": 9, "default": 3},
+            {"id": "ok", "type": "toggle", "default": True}]}],
+        "done_message": "ok!",
+        "on_submit": [
+            {"type": "homeassistant", "connection": "ha", "script": "do_it", "data": {"dias": "{{ n }}"}},
+            {"type": "webhook", "connection": "api", "url": "/x", "body": {"v": "{{ n }}"}},
+            {"type": "webhook", "url": "http://never.test/", "when": {"field": "ok", "equals": False}},
+        ]}))
+    sent = []
+    import httpx
+    real = httpx.AsyncClient
+
+    def handler(request):
+        sent.append((request.method, str(request.url), request.headers.get("authorization"),
+                     json.loads(request.content) if request.content else None))
+        return httpx.Response(200, json=[])
+
+    class Mocked(real):
+        def __init__(self, *a, **k):
+            k["transport"] = httpx.MockTransport(handler)
+            super().__init__(*a, **k)
+    monkeypatch.setattr("wizard4all.actions.webhook.httpx.AsyncClient", Mocked)
+    monkeypatch.setattr("wizard4all.actions.homeassistant.httpx.AsyncClient", Mocked)
+    c = TestClient(create_app(str(tmp_path)))
+    c.sent = sent
+    return c
+
+
+def test_api_view_languages_and_defaults(client):
+    assert client.get("/api/wizards?lang=es").json()[0]["title"] == "Demostración"
+    v = client.get("/api/wizards/demo?lang=es").json()
+    assert v["title"] == "Demostración" and v["steps"][0]["title"] == "Uno"
+    assert v["steps"][0]["fields"][0]["default"] == 3
+
+
+def test_submit_runs_actions_in_order_with_native_types(client):
+    r = client.post("/api/wizards/demo/submit", json={"answers": {"n": "5", "ok": True}})
+    assert r.status_code == 200 and r.json()["ok"] and r.json()["message"] == "ok!"
+    (m1, u1, auth, b1), (m2, u2, _, b2) = client.sent
+    assert u1 == "http://ha.test:8123/api/services/script/turn_on" and auth == "Bearer TKN"
+    assert b1 == {"entity_id": "script.do_it", "variables": {"dias": 5}}
+    assert u2 == "http://api.test/x" and b2 == {"v": 5}
+    res = r.json()["results"]
+    assert res[2]["skipped"] is True and len(client.sent) == 2
+
+
+def test_submit_validation_error(client):
+    r = client.post("/api/wizards/demo/submit", json={"answers": {"n": 100}})
+    assert r.status_code == 400 and r.json()["detail"]["errors"][0]["path"] == "n"
+    assert client.sent == []
+
+
+def test_preview_summary(client):
+    assert client.post("/api/wizards/demo/preview", json={"answers": {"n": 4}}).json()["summary"] == "4 dias"
+
+
+def test_unknown_and_traversal(client):
+    assert client.get("/api/wizards/nope").status_code == 404
+    assert client.get("/api/wizards/..%2Fconfig").status_code in (404, 422)
+
+
+def test_admin_save_validate_dryrun(client):
+    model = {"title": "N", "steps": [{"id": "s", "title": "S", "fields": [{"id": "q", "type": "text"}]}],
+             "on_submit": [{"type": "webhook", "url": "http://x.test", "body": {"q": "{{ q }}"}}]}
+    r = client.put("/api/admin/wizards/new-one", json={"model": model})
+    assert r.status_code == 200 and "new-one" in [w["id"] for w in client.get("/api/wizards").json()]
+    assert yaml.safe_load(r.json()["yaml"])["title"] == "N"
+    bad = client.put("/api/admin/wizards/bad", json={"model": {"title": "x", "steps": []}})
+    assert bad.status_code == 422 and bad.json()["detail"]["errors"]
+    d = client.post("/api/admin/dry-run", json={"model": model, "answers": {"q": "hi"}}).json()
+    assert d["results"][0]["plan"]["body"] == {"q": "hi"} and client.sent == []
+    assert client.put("/api/admin/wizards/Bad Id", json={"model": model}).status_code in (400, 404, 422)
+
+
+def test_commands_disabled_by_default(client):
+    model = {"title": "C", "steps": [{"id": "s", "title": "S"}], "on_submit": [{"type": "command", "argv": ["echo", "x"]}]}
+    r = client.put("/api/admin/wizards/cmd", json={"model": model})
+    assert r.status_code == 422 and "disabled" in json.dumps(r.json())
+
+
+def test_command_action_when_allowed(tmp_path, monkeypatch):
+    monkeypatch.setenv("WIZARD4ALL_ALLOW_COMMANDS", "1")
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "wizards" / "c.yaml").write_text(yaml.safe_dump({"title": "C", "steps": [{"id": "s", "title": "S", "fields": [{"id": "w", "type": "text"}]}],
+        "on_submit": [{"type": "command", "argv": ["sh", "-c", "echo got:$W; cat"], "env": {"W": "{{ w }}"}}]}))
+    c = TestClient(create_app(str(tmp_path)))
+    r = c.post("/api/wizards/c/submit", json={"answers": {"w": "a b; rm -rf /"}}).json()
+    assert r["ok"] and "got:a b; rm -rf /" in r["results"][0]["detail"]
+
+
+def test_admin_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("WIZARD4ALL_ADMIN_TOKEN", "s3")
+    c = TestClient(create_app(str(tmp_path)))
+    assert c.get("/api/admin/schema").status_code == 401
+    assert c.get("/api/admin/schema", headers={"X-Admin-Token": "s3"}).status_code == 200
+
+
+def test_examples_validate_and_submit(tmp_path):
+    import glob, shutil
+    files = glob.glob("examples/data/wizards/*.yaml")
+    assert len(files) >= 3
+    for f in files:
+        Wizard.model_validate(yaml.safe_load(open(f, encoding="utf-8")))
+    shutil.copytree("examples/data", tmp_path / "d")
+    c = TestClient(create_app(str(tmp_path / "d")))
+    assert {w["id"] for w in c.get("/api/wizards").json()} >= {"hello", "pizza", "survey"}
+    # conditional steps: pizza without delivery needs no address, with delivery it does
+    ok = c.post("/api/wizards/pizza/submit", json={"answers": {"size": "large", "toppings": ["ham"], "delivery": False}})
+    assert ok.status_code == 200 and ok.json()["ok"]
+    bad = c.post("/api/wizards/pizza/submit", json={"answers": {"size": "large", "delivery": True}})
+    assert bad.status_code == 400 and bad.json()["detail"]["errors"][0]["path"] == "address"
+    s = c.post("/api/wizards/pizza/preview?lang=es", json={"answers": {"size": "small", "toppings": ["ham", "olives"], "delivery": True, "address": "Calle 1 y 2"}})
+    assert s.json()["summary"].startswith("Pizza small con ham, olives")
+    assert c.post("/api/wizards/survey/submit", json={"answers": {"rating": 2}}).status_code == 400
+    assert c.post("/api/wizards/survey/submit", json={"answers": {"rating": 5}}).json()["ok"]
+    assert (tmp_path / "d" / "history.jsonl").read_text().count("\n") == 2
+
+
+def test_static_js_is_syntactically_valid():
+    import pathlib, re, shutil, subprocess
+    static = pathlib.Path("src/wizard4all/static")
+    assert "g.Wizard4All = " in (static / "runner.js").read_text(encoding="utf-8")
+    if shutil.which("node"):
+        for f in ("runner.js", "editor.js"):
+            subprocess.run(["node", "--check", str(static / f)], check=True)
+        html = (static / "index.html").read_text(encoding="utf-8")
+        script = re.findall(r"<script>(.*?)</script>", html, re.S)[-1]
+        tmp = pathlib.Path("/tmp/_idx_check.js"); tmp.write_text(script, encoding="utf-8")
+        subprocess.run(["node", "--check", str(tmp)], check=True)
+
+
+def test_seed_examples_into_empty_data_dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("WIZARD4ALL_SEED", "examples/data")
+    c = TestClient(create_app(str(tmp_path / "fresh")))
+    assert {"hello", "pizza", "survey"} <= {w["id"] for w in c.get("/api/wizards").json()}
+    (tmp_path / "fresh" / "wizards" / "hello.yaml").unlink()
+    c2 = TestClient(create_app(str(tmp_path / "fresh")))      # not empty -> no reseeding
+    assert "hello" not in {w["id"] for w in c2.get("/api/wizards").json()}

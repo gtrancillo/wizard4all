@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wizard4All server",
+        "description": "Address of your Wizard4All server (the standalone app).",
+        "data": { "url": "Server URL", "title": "Sidebar title", "icon": "Sidebar icon" }
+      }
+    },
+    "error": { "cannot_connect": "Could not reach the server (GET /healthz)." },
+    "abort": { "already_configured": "This server is already configured." }
+  },
+  "services": {
+    "get_url": {
+      "name": "Get wizard URL",
+      "description": "Returns the URL that opens a wizard, to use in notifications or buttons.",
+      "fields": {
+        "wizard": { "name": "Wizard", "description": "Wizard id (file name without .yaml)." },
+        "lang": { "name": "Language", "description": "Optional: en, es…" }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# Connections are defined once here; wizards refer to them by name.
+# ${VAR} and ${VAR:-default} are read from environment variables, so secrets never live in a file.
+# The three example wizards work without any connection. Uncomment what you need.
+timezone: UTC
+connections: {}
+#  ha:
+#    type: homeassistant
+#    url: ${HA_URL:-http://homeassistant.local:8123}
+#    token: ${HA_TOKEN}
+#  api:
+#    type: http
+#    base_url: https://example.com/api
+#    headers: {Authorization: "Bearer ${API_TOKEN}"}
+#  broker:
+#    type: mqtt
+#    host: ${MQTT_HOST:-localhost}
+#    port: 1883

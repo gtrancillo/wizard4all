@@ -1,0 +1,89 @@
+# YAML reference
+
+A wizard is one file `data/wizards/<id>.yaml` (id: lowercase letters, digits, `-`, `_`). Files are re-read on every
+request: edit, refresh, done. **Quote** any text that contains `?`, `:` or starts with `¿` inside `{ }` flow maps.
+
+```yaml
+version: 1
+title: {en: "Vacation mode", es: "Modo vacaciones"}   # any text can be "plain" or {lang: text}
+emoji: ✈️
+accent: "#4f9dff"
+description: ...
+submit_label: ...       # confirm button text
+done_message: ...       # shown after success
+summary: "{{ days }} days"   # Jinja; every answer is a variable
+history: true           # append submissions to history.jsonl
+steps: [...]
+on_submit: [...]
+```
+
+## Steps and fields
+```yaml
+steps:
+  - id: duration              # unique
+    title: "How long?"
+    description: "Planned return: {{ state('ha', 'input_datetime.x') }}"   # templates allowed
+    show_if: {field: other, equals: 1}                                       # optional
+    fields:
+      - id: days              # letters/digits/_ ; becomes a template variable
+        type: slider          # text textarea number slider toggle select chips multichips date time info
+        label: Days
+        hint: ...
+        required: true
+        default: 7
+        default_template: "{{ ... }}"
+        default_from: {connection: ha, entity: sensor.x, attribute: y}   # or {connection: api, path: /x, pick: a.b}
+        min: 1  max: 60  step: 1  unit: days          # number / slider
+        pattern: "[0-9]{4}"  min_length: 2  max_length: 50  rows: 4   # text / textarea
+        text: "caption"       # toggle caption / info body
+        options: [a, b]       # select / chips / multichips (or [{value: 1, label: One}])
+        show_if: {...}
+```
+Values: `number/slider` → number, `toggle` → boolean, `multichips` → list, option fields keep the type written in `options`.
+Hidden steps/fields are **not** validated and **not** sent.
+
+## Conditions
+`{field: x, equals|not_equals: v}` · `{field: x, in|not_in: [..]}` · `{field: x, gt|lt: n}` · `{field: x, truthy: true}` ·
+`{all: [...]}` · `{any: [...]}` · `{not: {...}}`
+
+## Templates
+Jinja2 (sandboxed). Variables: every answer by id, `answers`, `wizard.id`, `now()`, `timedelta`, `state(conn, entity, attr)`.
+A string that is exactly `"{{ expr }}"` keeps the native type (number, bool, list); anything else renders to text.
+
+## Destinations (`on_submit`)
+Run in order. Common keys: `name`, `when` (condition), `continue_on_error`.
+```yaml
+- type: webhook
+  connection: api              # optional http connection (base_url + headers); or a full url
+  url: /feedback
+  method: POST                 # GET POST PUT PATCH DELETE
+  headers: {X-Key: "{{ name }}"}
+  body: {who: "{{ name }}"}    # default: all answers as JSON
+  body_format: json            # json | form | raw
+  retries: 1
+  expect_status: [200, 201]    # default: any 2xx
+- type: homeassistant
+  connection: ha
+  script: my_script            # script.turn_on with variables = answers (or `data` if given)
+  # service: light.turn_on  data: {entity_id: light.x}
+  # event: my_event         data: {...}
+- type: mqtt
+  connection: broker
+  topic: "wizards/{{ wizard.id }}"
+  payload: ...                 # default: all answers as JSON
+  retain: false
+  qos: 0
+- type: command               # needs WIZARD4ALL_ALLOW_COMMANDS=1
+  argv: [sh, -c, "echo $WHO"]  # no shell unless you write one; answers go via env/stdin
+  env: {WHO: "{{ name }}"}
+  stdin: json                  # json | none
+```
+
+## config.yaml
+```yaml
+timezone: America/Guayaquil
+connections:
+  ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
+  api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}
+  broker: {type: mqtt, host: localhost, port: 1883, username: u, password: "${MQTT_PASS}"}
+```

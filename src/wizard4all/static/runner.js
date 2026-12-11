@@ -1,0 +1,142 @@
+/* Wizard4All runner: renders a wizard "view" (from /api/wizards/<id>) and collects answers.
+   Wizard4All.mount(el, view, {lang, submit(answers)->Promise, preview(answers)->Promise<string>, dryRun}) */
+(function (g) {
+  const T = {
+    en: { next: 'Next →', back: '← Back', step: (a, b) => `Step ${a} of ${b}`, summary: 'Summary', review: 'Review and confirm.',
+      sending: 'Sending…', required: 'Required', done: 'Done', close: 'You can close this screen.', again: 'Start over', home: 'Home',
+      failed: 'Some destinations failed', calc: 'Calculating…', yes: 'Yes', no: 'No', min: 'Minimum', max: 'Maximum', invalid: 'Invalid value',
+      confirm: 'Confirm' },
+    es: { next: 'Siguiente →', back: '← Atrás', step: (a, b) => `Paso ${a} de ${b}`, summary: 'Resumen', review: 'Revisá y confirmá.',
+      sending: 'Enviando…', required: 'Obligatorio', done: 'Listo', close: 'Ya podés cerrar esta pantalla.', again: 'Empezar de nuevo', home: 'Inicio',
+      failed: 'Algunos destinos fallaron', calc: 'Calculando…', yes: 'Sí', no: 'No', min: 'Mínimo', max: 'Máximo', invalid: 'Valor inválido',
+      confirm: 'Confirmar' },
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function cond(c, A) {
+    if (!c) return true;
+    if (c.all) return c.all.every(x => cond(x, A));
+    if (c.any) return c.any.some(x => cond(x, A));
+    if (c.not) return !cond(c.not, A);
+    const v = A[c.field], S = x => String(x);
+    if ('equals' in c) return S(v) === S(c.equals);
+    if ('not_equals' in c) return S(v) !== S(c.not_equals);
+    if ('in' in c) return c.in.map(S).includes(S(v));
+    if ('not_in' in c) return !c.not_in.map(S).includes(S(v));
+    if ('gt' in c) return v != null && v !== '' && Number(v) > Number(c.gt);
+    if ('lt' in c) return v != null && v !== '' && Number(v) < Number(c.lt);
+    if ('truthy' in c) return !!v === !!c.truthy;
+    return true;
+  }
+
+  function mount(el, view, opts = {}) {
+    const lang = opts.lang || 'en', t = T[lang] || T.en;
+    const A = {}; let idx = opts.startStep || 0, busy = false;
+    el.style.setProperty('--acc', view.accent || '#4f9dff');
+    for (const s of view.steps) for (const f of s.fields) if (f.default != null) A[f.id] = f.default;
+    Object.assign(A, opts.answers || {});
+
+    const steps = () => view.steps.filter(s => cond(s.show_if, A));
+    const fieldsOf = s => s.fields.filter(f => cond(f.show_if, A));
+    const cleanA = () => { const o = {}; for (const s of steps()) for (const f of fieldsOf(s)) if (f.type !== 'info' && A[f.id] != null && A[f.id] !== '' && !(Array.isArray(A[f.id]) && !A[f.id].length)) o[f.id] = A[f.id]; return o; };
+
+    function fieldHtml(f) {
+      const v = A[f.id], id = 'f_' + f.id;
+      let h = `<div class="field" data-f="${esc(f.id)}">`;
+      if (f.type !== 'info' && f.label) h += `<label for="${id}">${esc(f.label)}${f.required ? ' <i class="req">*</i>' : ''}</label>`;
+      switch (f.type) {
+        case 'slider': h += `<div class="big" id="${id}_v">${esc(v ?? f.min ?? 0)}<small>${esc(f.unit)}</small></div><input type="range" id="${id}" min="${f.min ?? 0}" max="${f.max ?? 100}" step="${f.step ?? 1}" value="${esc(v ?? f.min ?? 0)}">`; break;
+        case 'number': h += `<input type="number" inputmode="decimal" id="${id}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step ?? 'any'}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder)}">`; break;
+        case 'toggle': h += `<div class="tog ${v ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!v}" tabindex="0"><span>${esc(f.text || '')}</span><div class="sw"></div></div>`; break;
+        case 'chips': case 'multichips': {
+          const sel = f.type === 'multichips' ? (v || []).map(String) : [String(v)];
+          h += `<div class="chips" id="${id}">` + f.options.map(o => `<div class="chip ${sel.includes(String(o.value)) ? 'on' : ''}" data-v="${esc(o.value)}">${esc(o.label)}</div>`).join('') + `</div>`; break; }
+        case 'select': h += `<select id="${id}"><option value=""></option>` + f.options.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(o.label)}</option>`).join('') + `</select>`; break;
+        case 'textarea': h += `<textarea id="${id}" rows="${f.rows || 4}" placeholder="${esc(f.placeholder)}">${esc(v ?? '')}</textarea>`; break;
+        case 'date': case 'time': h += `<input type="${f.type}" id="${id}" value="${esc(v ?? '')}">`; break;
+        case 'info': h += `<div class="info">${esc(f.text || f.label)}</div>`; break;
+        default: h += `<input type="text" id="${id}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder)}">`;
+      }
+      if (f.hint) h += `<div class="hint">${esc(f.hint)}</div>`;
+      return h + `<div class="ferr"></div></div>`;
+    }
+
+    function bind(f) {
+      const x = el.querySelector('#f_' + CSS.escape(f.id)); if (!x) return;
+      const set = val => { A[f.id] = val; };
+      const refresh = () => { const vis = steps().length; progress(); };
+      if (f.type === 'slider') x.oninput = () => { set(Number(x.value)); el.querySelector('#f_' + f.id + '_v').firstChild.nodeValue = x.value; };
+      else if (f.type === 'toggle') { const flip = () => { x.classList.toggle('on'); set(x.classList.contains('on')); x.setAttribute('aria-checked', x.classList.contains('on')); refresh(); }; x.onclick = flip; x.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } }; }
+      else if (f.type === 'chips') x.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; x.querySelectorAll('.chip').forEach(n => n.classList.remove('on')); c.classList.add('on'); set(f.options.find(o => String(o.value) === c.dataset.v).value); refresh(); };
+      else if (f.type === 'multichips') x.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; c.classList.toggle('on'); set([...x.querySelectorAll('.chip.on')].map(n => f.options.find(o => String(o.value) === n.dataset.v).value)); };
+      else if (f.type === 'select') x.onchange = () => { const o = f.options.find(o => String(o.value) === x.value); set(o ? o.value : null); refresh(); };
+      else if (f.type === 'number') x.oninput = () => set(x.value === '' ? null : Number(x.value));
+      else if (f.type !== 'info') x.oninput = () => set(x.value);
+    }
+
+    function validate(s) {
+      let ok = true;
+      for (const f of fieldsOf(s)) {
+        const box = el.querySelector(`[data-f="${CSS.escape(f.id)}"] .ferr`); if (!box) continue;
+        const v = A[f.id]; let msg = '';
+        const empty = v == null || v === '' || (Array.isArray(v) && !v.length);
+        if (f.type !== 'info') {
+          if (f.required && empty) msg = t.required;
+          else if (!empty && (f.type === 'number' || f.type === 'slider')) { if (f.min != null && v < f.min) msg = `${t.min}: ${f.min}`; if (f.max != null && v > f.max) msg = `${t.max}: ${f.max}`; }
+          else if (!empty && f.pattern && !new RegExp('^(?:' + f.pattern + ')$').test(String(v))) msg = t.invalid;
+        }
+        box.textContent = msg; if (msg) ok = false;
+      }
+      return ok;
+    }
+
+    function progress() {
+      const total = steps().length + 1, pos = Math.min(idx, total - 1) + 1;
+      const b = el.querySelector('.bar > i'); if (b) b.style.width = (pos / total * 100) + '%';
+      const c = el.querySelector('.count'); if (c) c.textContent = t.step(pos, total);
+    }
+
+    async function render() {
+      const vs = steps(), onSummary = idx >= vs.length; let body = '';
+      if (!onSummary) { const s = vs[idx]; body = `<h2>${esc(s.title)}</h2>${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
+      else body = `<h2>${t.summary}</h2><p class="d">${t.review}</p><div class="sum" id="sum">${t.calc}</div><div id="res"></div>`;
+      el.innerHTML = `<div class="wz"><h1>${esc(view.emoji || '')} ${esc(view.title)}</h1><div class="bar"><i></i></div><div class="count"></div>
+        <div class="card">${body}<div class="nav">${idx > 0 ? `<button class="btn-back" id="back">${t.back}</button>` : ''}
+        ${onSummary ? `<button class="btn-ok" id="ok">${esc(view.submit_label || t.confirm)}</button>` : `<button class="btn-next" id="next">${t.next}</button>`}</div><div class="err" id="err"></div></div></div>`;
+      progress();
+      if (!onSummary) fieldsOf(vs[idx]).forEach(bind);
+      el.querySelector('#back')?.addEventListener('click', () => { idx--; render(); });
+      el.querySelector('#next')?.addEventListener('click', () => { if (validate(vs[idx])) { idx++; render(); } });
+      if (onSummary) {
+        try { const s = opts.preview ? await opts.preview(cleanA()) : ''; el.querySelector('#sum').textContent = s || autoSummary(); }
+        catch (e) { el.querySelector('#sum').textContent = autoSummary(); }
+        el.querySelector('#ok').onclick = submit;
+      }
+    }
+
+    function autoSummary() {
+      const lab = {}; view.steps.forEach(s => s.fields.forEach(f => lab[f.id] = f));
+      return Object.entries(cleanA()).map(([k, v]) => {
+        const f = lab[k]; let x = v;
+        const lbl = val => (f.options.find(o => String(o.value) === String(val)) || { label: val }).label;
+        if (Array.isArray(v)) x = v.map(lbl).join(', '); else if (f.options?.length) x = lbl(v); else if (typeof v === 'boolean') x = v ? t.yes : t.no;
+        return `${f.label || k}: ${x}`;
+      }).join('\n');
+    }
+
+    async function submit() {
+      if (busy) return; busy = true;
+      const b = el.querySelector('#ok'); b.disabled = true; b.textContent = t.sending; el.querySelector('#err').textContent = '';
+      try {
+        const r = await opts.submit(cleanA());
+        if (opts.dryRun) { el.querySelector('#res').innerHTML = `<pre class="plan">${esc(JSON.stringify(r, null, 2))}</pre>`; b.disabled = false; b.textContent = view.submit_label || t.confirm; busy = false; return; }
+        el.innerHTML = `<div class="wz"><div class="card done"><div class="e">${r.ok ? '✅' : '⚠️'}</div><h2>${r.ok ? esc(r.message || t.done) : esc(t.failed)}</h2>
+          ${r.ok ? `<p class="d">${t.close}</p>` : `<div class="sum">${esc(r.results.filter(x => !x.ok).map(x => x.name + ': ' + x.error).join('\n'))}</div>`}
+          <div class="nav"><a class="btn-next lnk" href="${opts.homeHref || './'}">${t.home}</a></div></div></div>`;
+      } catch (e) { b.disabled = false; b.textContent = view.submit_label || t.confirm; el.querySelector('#err').textContent = e.message; busy = false; }
+    }
+    render();
+    return { getStep: () => idx, getAnswers: () => ({ ...A }) };
+  }
+  g.Wizard4All = { mount, cond, esc };
+})(window);

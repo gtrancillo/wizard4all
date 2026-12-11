@@ -1,0 +1,225 @@
+"""Pydantic schema of a wizard file (and of config.yaml)."""
+from __future__ import annotations
+import re
+from typing import Annotated, Any, Literal, Optional, Union
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from .conditions import validate_condition
+
+ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+I18n = Union[str, dict[str, str]]
+FIELD_TYPES = ["text", "textarea", "number", "slider", "toggle", "select", "chips",
+               "multichips", "date", "time", "info"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Option(Strict):
+    value: Any
+    label: Optional[I18n] = None
+
+
+class DefaultFrom(Strict):
+    connection: str
+    entity: Optional[str] = None       # homeassistant connection
+    attribute: Optional[str] = None
+    path: Optional[str] = None         # http connection: GET path
+    pick: Optional[str] = None         # http: dotted key into the JSON answer
+
+
+class Field_(Strict):
+    id: str
+    type: Literal["text", "textarea", "number", "slider", "toggle", "select", "chips",
+                  "multichips", "date", "time", "info"] = "text"
+    label: Optional[I18n] = None
+    hint: Optional[I18n] = None
+    placeholder: Optional[I18n] = None
+    text: Optional[I18n] = None        # toggle caption / info body
+    required: bool = False
+    default: Any = None
+    default_template: Optional[str] = None
+    default_from: Optional[DefaultFrom] = None
+    min: Optional[float] = None
+    max: Optional[float] = None
+    step: Optional[float] = None
+    unit: Optional[I18n] = None
+    pattern: Optional[str] = None
+    min_length: Optional[int] = None
+    max_length: Optional[int] = None
+    rows: Optional[int] = None
+    options: list[Option] = []
+    show_if: Optional[dict] = None
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, v):
+        if not ID_RE.match(v):
+            raise ValueError("field id must be letters, digits or _ (not starting with a digit)")
+        return v
+
+    @field_validator("options", mode="before")
+    @classmethod
+    def _opts(cls, v):
+        out = []
+        for o in v or []:
+            out.append(o if isinstance(o, dict) and "value" in o else {"value": o, "label": str(o)})
+        return out
+
+    @field_validator("show_if")
+    @classmethod
+    def _cond(cls, v):
+        validate_condition(v)
+        return v
+
+    @model_validator(mode="after")
+    def _check(self):
+        if self.type in ("select", "chips", "multichips") and not self.options:
+            raise ValueError(f"field '{self.id}': type {self.type} needs options")
+        if self.pattern:
+            try:
+                re.compile(self.pattern)
+            except re.error as e:
+                raise ValueError(f"field '{self.id}': bad pattern: {e}")
+        return self
+
+
+class Step(Strict):
+    id: str
+    title: I18n
+    description: Optional[I18n] = None
+    show_if: Optional[dict] = None
+    fields: list[Field_] = []
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, v):
+        if not SLUG_RE.match(v) and not ID_RE.match(v):
+            raise ValueError("step id: letters, digits, - or _")
+        return v
+
+    @field_validator("show_if")
+    @classmethod
+    def _cond(cls, v):
+        validate_condition(v)
+        return v
+
+
+class ActionBase(Strict):
+    name: Optional[str] = None
+    when: Optional[dict] = None
+    continue_on_error: bool = False
+
+    @field_validator("when")
+    @classmethod
+    def _cond(cls, v):
+        validate_condition(v, "when")
+        return v
+
+
+class WebhookAction(ActionBase):
+    type: Literal["webhook"]
+    connection: Optional[str] = None
+    url: str
+    method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"] = "POST"
+    headers: dict[str, str] = {}
+    body: Any = None                   # default: all answers as JSON
+    body_format: Literal["json", "form", "raw"] = "json"
+    timeout: float = 15
+    retries: int = Field(0, ge=0, le=5)
+    expect_status: Optional[list[int]] = None
+
+
+class HomeAssistantAction(ActionBase):
+    type: Literal["homeassistant"]
+    connection: str
+    script: Optional[str] = None       # shortcut: script.turn_on with answers as variables
+    service: Optional[str] = None      # "domain.service"
+    data: dict[str, Any] = {}
+    event: Optional[str] = None        # fire an event instead
+
+    @model_validator(mode="after")
+    def _one(self):
+        if sum(x is not None for x in (self.script, self.service, self.event)) != 1:
+            raise ValueError("homeassistant action: set exactly one of script / service / event")
+        return self
+
+
+class MqttAction(ActionBase):
+    type: Literal["mqtt"]
+    connection: str
+    topic: str
+    payload: Any = None
+    retain: bool = False
+    qos: int = Field(0, ge=0, le=2)
+
+
+class CommandAction(ActionBase):
+    type: Literal["command"]
+    argv: list[str] = Field(min_length=1)
+    stdin: Literal["json", "none"] = "json"
+    env: dict[str, str] = {}
+    timeout: float = 30
+
+
+Action = Annotated[Union[WebhookAction, HomeAssistantAction, MqttAction, CommandAction],
+                   Field(discriminator="type")]
+
+
+class Wizard(Strict):
+    version: int = 1
+    title: I18n
+    emoji: Optional[str] = "🧙"
+    accent: str = "#4f9dff"
+    description: Optional[I18n] = None
+    submit_label: Optional[I18n] = None
+    done_message: Optional[I18n] = None
+    summary: Optional[I18n] = None
+    history: bool = True
+    steps: list[Step] = Field(min_length=1)
+    on_submit: list[Action] = []
+
+    @model_validator(mode="after")
+    def _unique(self):
+        sids, fids = set(), set()
+        for s in self.steps:
+            if s.id in sids:
+                raise ValueError(f"duplicated step id '{s.id}'")
+            sids.add(s.id)
+            for f in s.fields:
+                if f.id in fids:
+                    raise ValueError(f"duplicated field id '{f.id}'")
+                fids.add(f.id)
+        return self
+
+
+class HAConnection(Strict):
+    type: Literal["homeassistant"]
+    url: str
+    token: str = ""
+    verify_tls: bool = True
+
+
+class HttpConnection(Strict):
+    type: Literal["http"]
+    base_url: str = ""
+    headers: dict[str, str] = {}
+    verify_tls: bool = True
+
+
+class MqttConnection(Strict):
+    type: Literal["mqtt"]
+    host: str
+    port: int = 1883
+    username: Optional[str] = None
+    password: Optional[str] = None
+    tls: bool = False
+
+
+Connection = Annotated[Union[HAConnection, HttpConnection, MqttConnection], Field(discriminator="type")]
+
+
+class Config(Strict):
+    connections: dict[str, Connection] = {}
+    timezone: Optional[str] = None
