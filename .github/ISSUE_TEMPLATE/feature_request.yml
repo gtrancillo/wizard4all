@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for a new field type, destination or editor feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like to do?, description: Describe the use case first, the solution second. }
+    validations: { required: true }
+  - type: textarea
+    id: example
+    attributes: { label: How could the YAML look?, render: yaml }

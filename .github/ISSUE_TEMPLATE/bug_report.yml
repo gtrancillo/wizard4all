@@ -1,0 +1,22 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What did you expect instead? }
+    validations: { required: true }
+  - type: textarea
+    id: yaml
+    attributes: { label: Wizard YAML (remove secrets), render: yaml }
+  - type: input
+    id: version
+    attributes: { label: Wizard4All version, placeholder: "0.1.0" }
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: [Docker, pip, Home Assistant integration + Docker, Other]
+  - type: textarea
+    id: logs
+    attributes: { label: Logs / browser console, render: text }
