@@ -13,6 +13,7 @@ submit_label: ...       # confirm button text
 done_message: ...       # shown after success
 summary: "{{ days }} days"   # Jinja; every answer is a variable
 show_title: true        # false hides the big title above the progress bar
+confirm: true           # false: no summary/confirm screen; the last step submits (the summary shows on the final screen)
 history: true           # append submissions to history.jsonl
 steps: [...]
 on_submit: [...]
@@ -27,7 +28,7 @@ steps:
     show_if: {field: other, equals: 1}                                       # optional
     fields:
       - id: days              # letters/digits/_ ; becomes a template variable
-        type: slider          # text textarea number slider toggle select chips multichips date time info
+        type: slider          # text textarea number slider toggle select chips multichips buttons date time info
         label: Days
         hint: ...
         required: true
@@ -40,7 +41,20 @@ steps:
         options: [a, b]       # select / chips / multichips (or [{value: 1, label: One}])
         show_if: {...}
 ```
-Values: `number/slider` → number, `toggle` → boolean, `multichips` → list, option fields keep the type written in `options`.
+`buttons`: one big button per option; a tap picks it **and** moves on (next step, summary, or submit on the last
+screen with `confirm: false`). The first option is the highlighted one. A step with a `buttons` field has no Next
+button. Typical one-tap reply, with "Other…" opening a second screen:
+```yaml
+confirm: false
+steps:
+  - id: reply
+    fields:
+      - {id: snooze, type: buttons, options: [{value: 0, label: "OK"}, {value: 15, label: "15 min"}, {value: 60, label: "1 h"}, {value: other, label: "Other…"}]}
+  - id: custom
+    show_if: {field: snooze, equals: other}
+    fields: [{id: minutes, type: number, min: 1, required: true}]
+```
+Values: `number/slider` → number, `toggle` → boolean, `multichips` → list, option fields (`select chips buttons`) keep the type written in `options`.
 Hidden steps/fields are **not** validated and **not** sent.
 
 ## Conditions

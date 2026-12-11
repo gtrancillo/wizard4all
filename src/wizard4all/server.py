@@ -125,6 +125,8 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
                                      "results": [{k: v for k, v in r.items() if k != "plan"} for r in results]},
                                     ensure_ascii=False, default=str) + "\n")
         body = {"ok": ok, "message": tr(w.done_message, lang) or "", "results": results}
+        if ok and not w.confirm:   # no confirm screen: show what was done on the final screen instead
+            body["summary"] = render_summary(w, wid, answers, lang)
         return JSONResponse(body, status_code=200 if ok else 502)
 
     # ------------------------------------------------------------------ admin / editor
@@ -138,7 +140,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return {"connections": {k: v.type for k, v in c.connections.items()},
                 "commands_allowed": allow_commands,
                 "field_types": ["text", "textarea", "number", "slider", "toggle", "select", "chips",
-                                "multichips", "date", "time", "info"]}
+                                "multichips", "buttons", "date", "time", "info"]}
 
     @app.get("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
     async def admin_get(wid: str):

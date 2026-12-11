@@ -231,3 +231,26 @@ def test_step_title_is_optional():
     from wizard4all.engine import runner_view
     m = Wizard.model_validate({"title": "T", "steps": [{"id": "s", "fields": [{"id": "a", "type": "text", "label": "A"}]}]})
     assert runner_view(m, "x", "en", None, lambda *a: None, lambda *a: None)["steps"][0]["title"] in ("", None)
+
+
+def test_buttons_field_and_optional_confirm(tmp_path):
+    d = {"title": "T", "confirm": False, "summary": "snooze {{ snooze }}", "history": False, "steps": [
+        {"id": "a", "fields": [{"id": "snooze", "type": "buttons", "options": [0, 15, "other"]}]},
+        {"id": "b", "show_if": {"field": "snooze", "equals": "other"},
+         "fields": [{"id": "minutes", "type": "number", "min": 1, "required": True}]}]}
+    w = Wizard.model_validate(d)
+    assert clean_answers(w, {"snooze": "15", "minutes": 9}) == {"snooze": 15}      # options keep their type
+    assert clean_answers(w, {"snooze": "other", "minutes": "9"}) == {"snooze": "other", "minutes": 9}
+    with pytest.raises(AnswerError):
+        clean_answers(w, {"snooze": "7"})
+    with pytest.raises(ValueError):
+        Wizard.model_validate({"title": "T", "steps": [{"id": "a", "fields": [{"id": "x", "type": "buttons"}]}]})
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "wizards" / "snooze.yaml").write_text(yaml.safe_dump(d))
+    c = TestClient(create_app(str(tmp_path)))
+    assert c.get("/api/wizards/snooze").json()["confirm"] is False
+    r = c.post("/api/wizards/snooze/submit", json={"answers": {"snooze": 15}}).json()
+    assert r["ok"] and r["summary"] == "snooze 15"          # summary moves to the final screen
+    d["confirm"] = True
+    (tmp_path / "wizards" / "snooze.yaml").write_text(yaml.safe_dump(d))
+    assert "summary" not in c.post("/api/wizards/snooze/submit", json={"answers": {"snooze": 15}}).json()
