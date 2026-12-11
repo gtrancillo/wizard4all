@@ -1,5 +1,8 @@
 /* Wizard4All runner: renders a wizard "view" (from /api/wizards/<id>) and collects answers.
-   Wizard4All.mount(el, view, {lang, submit(answers)->Promise, preview(answers)->Promise<string>, dryRun}) */
+   Wizard4All.mount(el, view, {lang, submit(answers)->Promise, preview(answers)->Promise<string>, dryRun,
+     only: '<step id>'   (editor: render just that step, whatever its show_if says),
+     showAll: true       (editor: ignore show_if of steps and fields),
+     startStep: n | 'summary', answers: {...}}) */
 (function (g) {
   const T = {
     en: { next: 'Next →', back: '← Back', step: (a, b) => `Step ${a} of ${b}`, summary: 'Summary', review: 'Review and confirm.',
@@ -31,13 +34,16 @@
 
   function mount(el, view, opts = {}) {
     const lang = opts.lang || 'en', t = T[lang] || T.en;
-    const A = {}; let idx = opts.startStep || 0, busy = false;
+    const A = {}, touched = new Set(); let idx = typeof opts.startStep === 'number' ? opts.startStep : 0, busy = false;
     el.style.setProperty('--acc', view.accent || '#4f9dff');
     for (const s of view.steps) for (const f of s.fields) if (f.default != null) A[f.id] = f.default;
-    Object.assign(A, opts.answers || {});
+    Object.assign(A, opts.answers || {}); Object.keys(opts.answers || {}).forEach(k => touched.add(k));
 
-    const steps = () => view.steps.filter(s => cond(s.show_if, A));
-    const fieldsOf = s => s.fields.filter(f => cond(f.show_if, A));
+    const vis = c => opts.showAll || cond(c, A);
+    const only = opts.only ? view.steps.find(s => s.id === opts.only) : null;
+    const steps = () => only ? [only] : view.steps.filter(s => vis(s.show_if));
+    const fieldsOf = s => s.fields.filter(f => vis(f.show_if));
+    if (opts.startStep === 'summary' && !only) idx = steps().length;
     const cleanA = () => { const o = {}; for (const s of steps()) for (const f of fieldsOf(s)) if (f.type !== 'info' && A[f.id] != null && A[f.id] !== '' && !(Array.isArray(A[f.id]) && !A[f.id].length)) o[f.id] = A[f.id]; return o; };
 
     function fieldHtml(f) {
@@ -63,7 +69,7 @@
 
     function bind(f) {
       const x = el.querySelector('#f_' + CSS.escape(f.id)); if (!x) return;
-      const set = val => { A[f.id] = val; };
+      const set = val => { A[f.id] = val; touched.add(f.id); };
       const refresh = () => { const vis = steps().length; progress(); };
       if (f.type === 'slider') x.oninput = () => { set(Number(x.value)); el.querySelector('#f_' + f.id + '_v').firstChild.nodeValue = x.value; };
       else if (f.type === 'toggle') { const flip = () => { x.classList.toggle('on'); set(x.classList.contains('on')); x.setAttribute('aria-checked', x.classList.contains('on')); refresh(); }; x.onclick = flip; x.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } }; }
@@ -91,7 +97,8 @@
     }
 
     function progress() {
-      const total = steps().length + 1, pos = Math.min(idx, total - 1) + 1;
+      let total = steps().length + 1, pos = Math.min(idx, total - 1) + 1;
+      if (only) { total = view.steps.length + 1; pos = view.steps.indexOf(only) + 1; }
       const b = el.querySelector('.bar > i'); if (b) b.style.width = (pos / total * 100) + '%';
       const c = el.querySelector('.count'); if (c) c.textContent = t.step(pos, total);
     }
@@ -101,12 +108,16 @@
       if (!onSummary) { const s = vs[idx]; body = `<h2>${esc(s.title)}</h2>${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
       else body = `<h2>${t.summary}</h2><p class="d">${t.review}</p><div class="sum" id="sum">${t.calc}</div><div id="res"></div>`;
       el.innerHTML = `<div class="wz"><h1>${esc(view.emoji || '')} ${esc(view.title)}</h1><div class="bar"><i></i></div><div class="count"></div>
-        <div class="card">${body}<div class="nav">${idx > 0 ? `<button class="btn-back" id="back">${t.back}</button>` : ''}
+        <div class="card">${body}<div class="nav">${idx > 0 && !only ? `<button class="btn-back" id="back">${t.back}</button>` : ''}
         ${onSummary ? `<button class="btn-ok" id="ok">${esc(view.submit_label || t.confirm)}</button>` : `<button class="btn-next" id="next">${t.next}</button>`}</div><div class="err" id="err"></div></div></div>`;
       progress();
       if (!onSummary) fieldsOf(vs[idx]).forEach(bind);
       el.querySelector('#back')?.addEventListener('click', () => { idx--; render(); });
-      el.querySelector('#next')?.addEventListener('click', () => { if (validate(vs[idx])) { idx++; render(); } });
+      el.querySelector('#next')?.addEventListener('click', e => {
+        if (!validate(vs[idx])) return;
+        if (only) { const b = e.currentTarget, old = b.textContent; b.textContent = '✓'; setTimeout(() => { if (b.isConnected) b.textContent = old; }, 700); return; }  // editor: just check the step
+        idx++; render();
+      });
       if (onSummary) {
         try { const s = opts.preview ? await opts.preview(cleanA()) : ''; el.querySelector('#sum').textContent = s || autoSummary(); }
         catch (e) { el.querySelector('#sum').textContent = autoSummary(); }
@@ -136,7 +147,8 @@
       } catch (e) { b.disabled = false; b.textContent = view.submit_label || t.confirm; el.querySelector('#err').textContent = e.message; busy = false; }
     }
     render();
-    return { getStep: () => idx, getAnswers: () => ({ ...A }) };
+    // getAnswers(true) -> only what the person typed/picked (not the defaults), so the editor can re-mount without freezing old defaults
+    return { getStep: () => idx, getAnswers: onlyTouched => onlyTouched ? Object.fromEntries([...touched].filter(k => k in A).map(k => [k, A[k]])) : ({ ...A }) };
   }
   g.Wizard4All = { mount, cond, esc };
 })(window);

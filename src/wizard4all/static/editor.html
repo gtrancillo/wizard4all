@@ -30,7 +30,25 @@ button.p{background:var(--acc);color:#fff}button.g{background:var(--ok);color:#0
 .i18n .langs div{display:flex;gap:4px;align-items:center}.i18n .langs span{font-size:11px;color:var(--mut);width:18px}
 .cond{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.cond>*{flex:1;min-width:80px}
 .hint2{font-size:12px;color:var(--mut);margin:2px 0}
-#preview{position:sticky;top:64px}
+#layout{align-items:start}
+#preview{position:sticky;top:68px;align-self:start;max-height:calc(100vh - 82px);overflow:auto;border-radius:16px}
+#preview .panel{margin-bottom:0}
+#pv.stale{opacity:.4;transition:opacity .2s}
+#pv .wz{padding:4px 2px 14px}
+#perrs{display:none;background:#e5484d22;border:1px solid var(--bad);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:12.5px}
+#perrs code{font-size:12px}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut);margin:6px 0}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
+button.s,a.s{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.handle .ic{width:1em;height:1em}
+#pfab{display:none;position:fixed;right:14px;bottom:14px;z-index:7;box-shadow:0 6px 20px #0006}
+#pclose{display:none}
+@media(max-width:980px){
+  #preview{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:74vh;z-index:8;transform:translateY(105%);transition:transform .25s;border-radius:18px 18px 0 0;box-shadow:0 -10px 34px #0007;background:var(--bg)}
+  #preview.open{transform:none}
+  #pfab{display:inline-flex}#pclose{display:inline-flex}
+  #layout{padding-bottom:80px}
+}
 .warn{color:var(--bad);font-size:12px}
 </style></head>
 <body>
@@ -38,11 +56,11 @@ button.p{background:var(--acc);color:#fff}button.g{background:var(--ok);color:#0
   <h3>🧙 Wizard4All</h3>
   <select id="sel" style="width:200px"></select>
   <button class="s" id="new">＋ New</button>
-  <button class="s" id="del">🗑</button>
+  <button class="s d" id="del" title="Delete wizard" aria-label="Delete wizard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></button>
   <span style="flex:1"></span>
   <select id="uilang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select>
-  <a class="s" style="text-decoration:none;color:var(--txt);padding:7px 11px" href="./" id="home">▶</a>
-  <button class="s g" id="save">💾 Save</button>
+  <a class="s" style="text-decoration:none;color:var(--txt);padding:7px 11px" href="./" id="home" title="Open" aria-label="Open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></a>
+  <button class="s g" id="save"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg> <span id="savet">Save</span></button>
 </div>
 <div id="layout">
   <div>
@@ -53,9 +71,13 @@ button.p{background:var(--acc);color:#fff}button.g{background:var(--ok);color:#0
       <div class="row"><button class="s p" id="yapply">Apply to builder</button><button class="s g" id="ysave">Save YAML as is</button></div></div></div>
     <div id="tab-h" style="display:none"></div>
   </div>
-  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select></span></h4>
+  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span style="display:flex;gap:6px;align-items:center"><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select><button class="s" id="pclose" title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></h4>
+    <select id="pstep" aria-label="Screen to preview"></select>
+    <label class="chk" id="pallw"><input type="checkbox" id="pall" checked> <span id="pallt">Ignore conditions</span></label>
+    <div id="perrs"></div>
     <div id="pv"></div><div class="hint2" id="pnote"></div></div></div>
 </div>
+<button class="s p" id="pfab"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> <span id="pfabt">Preview</span></button>
 <div id="toast"></div>
 <script src="static/runner.js"></script>
 <script src="static/editor.js"></script>
