@@ -150,7 +150,7 @@ def runner_view(w: Wizard, wid: str, lang: str, tz: Optional[str], state_fn, fet
         steps.append({"id": s.id, "title": text(s.title), "description": text(s.description),
                       "show_if": s.show_if, "fields": fields})
     return {
-        "id": wid, "title": text(w.title), "emoji": w.emoji, "accent": w.accent,
+        "id": wid, "title": text(w.title), "show_title": w.show_title, "emoji": w.emoji, "accent": w.accent,
         "description": text(w.description), "submit_label": text(w.submit_label),
         "done_message": text(w.done_message), "has_summary": bool(w.summary), "steps": steps,
     }

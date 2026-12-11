@@ -215,3 +215,12 @@ def test_seed_examples_into_empty_data_dir(tmp_path, monkeypatch):
     (tmp_path / "fresh" / "wizards" / "hello.yaml").unlink()
     c2 = TestClient(create_app(str(tmp_path / "fresh")))      # not empty -> no reseeding
     assert "hello" not in {w["id"] for w in c2.get("/api/wizards").json()}
+
+
+def test_show_title_flag_reaches_the_view():
+    from wizard4all.models import Wizard
+    from wizard4all.engine import runner_view
+    base = {"title": "T", "steps": [{"id": "s", "title": "S", "fields": [{"id": "a", "type": "text", "label": "A"}]}]}
+    v = lambda m: runner_view(Wizard.model_validate(m), "x", "en", None, lambda *a: None, lambda *a: None)
+    assert v(base)["show_title"] is True
+    assert v({**base, "show_title": False})["show_title"] is False

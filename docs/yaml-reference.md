@@ -12,6 +12,7 @@ description: ...
 submit_label: ...       # confirm button text
 done_message: ...       # shown after success
 summary: "{{ days }} days"   # Jinja; every answer is a variable
+show_title: true        # false hides the big title above the progress bar
 history: true           # append submissions to history.jsonl
 steps: [...]
 on_submit: [...]

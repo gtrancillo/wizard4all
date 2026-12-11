@@ -177,6 +177,7 @@ class Wizard(Strict):
     done_message: Optional[I18n] = None
     summary: Optional[I18n] = None
     history: bool = True
+    show_title: bool = True   # show the big wizard title above the progress bar
     steps: list[Step] = Field(min_length=1)
     on_submit: list[Action] = []
 
