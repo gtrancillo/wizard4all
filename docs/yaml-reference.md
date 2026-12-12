@@ -14,7 +14,7 @@ done_message: ...       # shown after success
 summary: "{{ days }} days"   # Jinja; every answer is a variable
 show_title: true        # false hides the big title above the progress bar
 confirm: true           # false: no summary/confirm screen; the last step submits (the summary shows on the final screen)
-history: true           # append submissions to history.jsonl
+history: true           # log calls of this wizard in history.jsonl (shown in /history)
 steps: [...]
 on_submit: [...]
 ```

@@ -267,3 +267,46 @@ def test_pages_link_versioned_assets_and_buttons_have_no_fallback_label(tmp_path
     assert c.get("/static/runner.js").headers["cache-control"] == "no-cache"
     f = {x["id"]: x for x in c.get("/api/wizards/b").json()["steps"][0]["fields"]}
     assert f["ok"]["label"] == "" and f["n"]["label"] == "n"
+
+
+def test_history_logs_exchanges_and_never_answers_5xx(tmp_path, monkeypatch):
+    """A failing destination is answered as JSON 200 (proxies may swap 5xx bodies for HTML) and the history keeps
+    what was sent and why it failed, with the token masked; the history API filters and returns one entry."""
+    monkeypatch.setenv("T_TOK", "supersecret")
+    d = tmp_path / "d"
+    (d / "wizards").mkdir(parents=True)
+    (d / "config.yaml").write_text(yaml.safe_dump({"connections": {
+        "ha": {"type": "homeassistant", "url": "http://127.0.0.1:9", "token": "${T_TOK}"}}}))
+    (d / "wizards" / "bat.yaml").write_text(yaml.safe_dump({"title": "B", "confirm": False,
+        "steps": [{"id": "a", "fields": [
+            {"id": "pct", "type": "info", "text": "{{ state('ha', 'sensor.x') }}"},
+            {"id": "r", "type": "buttons", "default": "ok", "options": ["ok"]}]}],
+        "on_submit": [{"type": "homeassistant", "connection": "ha", "script": "w4a_bat"}]}))
+    (d / "wizards" / "hi.yaml").write_text(yaml.safe_dump({"title": "H", "steps": [{"id": "a", "fields": [{"id": "x", "type": "text"}]}]}))
+    c = TestClient(create_app(str(d)))
+    assert c.get("/api/wizards/bat").status_code == 200                      # read fails → a "load" entry
+    r = c.post("/api/wizards/bat/submit", json={"answers": {"r": "ok"}})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
+    body = r.json()
+    assert body["ok"] is False and "cannot reach Home Assistant" in body["results"][0]["error"] and "trace" not in body["results"][0]
+    assert c.post("/api/wizards/hi/submit", json={"answers": {"x": "y"}}).json()["ok"]
+    bad = c.post("/api/wizards/hi/submit", content=b"not json", headers={"Content-Type": "application/json"})
+    assert bad.status_code == 400 and "detail" in bad.json()
+
+    raw = (d / "history.jsonl").read_text()
+    assert "supersecret" not in raw and "Bearer ***" in raw
+    h = c.get("/api/admin/history").json()
+    assert h["total"] == 3 and h["wizards"] == ["bat", "hi"] and h["items"][0]["wizard"] == "hi"
+    assert c.get("/api/admin/history?order=asc").json()["items"][0]["kind"] == "load"
+    errs = c.get("/api/admin/history?result=error&wizard=bat&kind=submit").json()
+    assert errs["total"] == 1 and "cannot reach" in errs["items"][0]["info"]
+    assert c.get("/api/admin/history?q=w4a_bat").json()["total"] == 1
+    assert c.get("/api/admin/history?since=9999999999").json()["total"] == 0
+    e = c.get("/api/admin/history/" + body["log_id"]).json()
+    req = e["results"][0]["trace"]["request"]
+    assert req["url"].endswith("/api/services/script/turn_on") and req["body"]["entity_id"] == "script.w4a_bat"
+    assert req["body"]["variables"] == {"r": "ok"}
+    assert c.get("/api/admin/history/nope").status_code == 404
+    t = c.post("/api/admin/test-connections").json()
+    assert t["ok"] is False and t["checks"][0]["connection"] == "ha" and t["checks"][0]["error"]
+    assert "history.js?v=" in c.get("/history").text

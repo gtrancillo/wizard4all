@@ -7,13 +7,19 @@
 const app = document.getElementById('app');
 const qs = new URLSearchParams(location.search);
 const lang = qs.get('lang') || (navigator.language || 'en').slice(0, 2);
-const api = (p, o) => fetch('api/' + p, o).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) { const d = j.detail; throw new Error(typeof d === 'string' ? d : (d?.errors || []).map(e => e.path + ' ' + e.message).join('; ') || r.statusText); } return j; });
-const L = { es: { title: 'Asistentes', pick: '¿Qué querés configurar?', empty: 'No hay wizards todavía.', edit: 'Editor de wizards' }, en: { title: 'Wizards', pick: 'What do you want to set up?', empty: 'No wizards yet.', edit: 'Wizard editor' } }[lang] || {};
+// read a response as JSON; anything else (a proxy's HTML error page, a timeout text…) becomes a readable error
+async function readJson(r) {
+  const text = await r.text();
+  try { return JSON.parse(text); }
+  catch (e) { const t = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); throw new Error(`HTTP ${r.status} ${r.statusText || ''} — ${lang === 'es' ? 'respuesta no JSON (¿proxy/ingress?)' : 'non-JSON answer (proxy/ingress?)'}: ${t.slice(0, 200) || '(vacía)'}`); }
+}
+const api = (p, o) => fetch('api/' + p, o).then(async r => { const j = await readJson(r); if (!r.ok) { const d = j.detail; throw new Error(typeof d === 'string' ? d : (d?.errors || []).map(e => e.path + ' ' + e.message).join('; ') || r.statusText); } return j; });
+const L = { es: { title: 'Asistentes', pick: '¿Qué querés configurar?', empty: 'No hay wizards todavía.', edit: 'Editor de wizards', hist: 'Historial de llamados' }, en: { title: 'Wizards', pick: 'What do you want to set up?', empty: 'No wizards yet.', edit: 'Wizard editor', hist: 'Call history' } }[lang] || {};
 async function home() {
   const [l, info] = await Promise.all([api('wizards?lang=' + lang), api('info')]);
   app.innerHTML = `<div class="wz"><h1>${Wizard4All.esc(L.title)}</h1><p class="sub">${Wizard4All.esc(L.pick)}</p><div class="list">` +
     (l.map(w => `<a class="item" href="?w=${encodeURIComponent(w.id)}&lang=${lang}"><span class="e">${Wizard4All.esc(w.emoji || '🧙')}</span><div><b>${Wizard4All.esc(w.title)}</b><span>${Wizard4All.esc(w.description)}</span></div></a>`).join('') || `<p class="sub">${L.empty}</p>`) +
-    `</div>${info.editor ? `<a class="edit" href="editor">${L.edit}</a>` : ''}</div>`;
+    `</div>${info.editor ? `<a class="edit" href="editor">${L.edit}</a> <a class="edit" href="history">${L.hist}</a>` : ''}</div>`;
 }
 async function run(id) {
   const view = await api(`wizards/${encodeURIComponent(id)}?lang=${lang}`);
@@ -21,7 +27,9 @@ async function run(id) {
   Wizard4All.mount(app, view, { lang, homeHref: './?lang=' + lang,
     preview: async a => (await api(`wizards/${id}/preview?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: a }) })).summary,
     submit: async a => { const r = await fetch(`api/wizards/${id}/submit?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: a }) });
-      const j = await r.json(); if (r.status === 400 || r.status === 404 || r.status === 422) throw new Error(JSON.stringify(j.detail)); return j; } });
+      const j = await readJson(r);
+      if (!r.ok && !('ok' in j)) { const d = j.detail; throw new Error(typeof d === 'string' ? d : (d?.errors || []).map(e => (e.path ? e.path + ': ' : '') + e.message).join('; ') || `HTTP ${r.status}`); }
+      return j; } });
 }
 (qs.get('w') ? run(qs.get('w')) : home()).catch(e => app.innerHTML = `<div class="wz"><div class="card"><h2>Error</h2><p class="d">${Wizard4All.esc(e.message)}</p><a class="item" href="./">←</a></div></div>`);
 </script></body></html>

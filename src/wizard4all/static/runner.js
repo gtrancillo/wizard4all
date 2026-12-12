@@ -6,11 +6,11 @@
 (function (g) {
   const T = {
     en: { next: 'Next →', back: '← Back', step: (a, b) => `Step ${a} of ${b}`, summary: 'Summary', review: 'Review and confirm.',
-      sending: 'Sending…', required: 'Required', done: 'Done', close: 'You can close this screen.', again: 'Start over', home: 'Home',
+      sending: 'Sending…', required: 'Required', done: 'Done', close: 'You can close this screen.', logRef: 'History entry:', again: 'Start over', home: 'Home',
       failed: 'Some destinations failed', calc: 'Calculating…', yes: 'Yes', no: 'No', min: 'Minimum', max: 'Maximum', invalid: 'Invalid value',
       confirm: 'Confirm', send: 'Send' },
     es: { next: 'Siguiente →', back: '← Atrás', step: (a, b) => `Paso ${a} de ${b}`, summary: 'Resumen', review: 'Revisá y confirmá.',
-      sending: 'Enviando…', required: 'Obligatorio', done: 'Listo', close: 'Ya podés cerrar esta pantalla.', again: 'Empezar de nuevo', home: 'Inicio',
+      sending: 'Enviando…', required: 'Obligatorio', done: 'Listo', close: 'Ya podés cerrar esta pantalla.', logRef: 'Registro en el historial:', again: 'Empezar de nuevo', home: 'Inicio',
       failed: 'Algunos destinos fallaron', calc: 'Calculando…', yes: 'Sí', no: 'No', min: 'Mínimo', max: 'Máximo', invalid: 'Valor inválido',
       confirm: 'Confirmar', send: 'Enviar' },
   };
@@ -169,7 +169,7 @@
         const r = await opts.submit(cleanA());
         if (opts.dryRun) { el.querySelector('#res').innerHTML = `<pre class="plan">${esc(JSON.stringify(r, null, 2))}</pre>`; b.disabled = false; b.textContent = label; busy = false; return; }
         el.innerHTML = `<div class="wz"><div class="card done"><div class="e">${r.ok ? '✅' : '⚠️'}</div><h2>${r.ok ? esc(r.message || t.done) : esc(t.failed)}</h2>
-          ${r.ok ? `${r.summary ? `<div class="sum">${esc(r.summary)}</div>` : ''}<p class="d">${t.close}</p>` : `<div class="sum">${esc(r.results.filter(x => !x.ok).map(x => x.name + ': ' + x.error).join('\n'))}</div>`}
+          ${r.ok ? `${r.summary ? `<div class="sum">${esc(r.summary)}</div>` : ''}<p class="d">${t.close}</p>` : `<div class="sum">${esc([r.error, ...(r.results || []).filter(x => !x.ok).map(x => x.name + ': ' + x.error)].filter(Boolean).join('\n'))}</div>${r.log_id ? `<p class="d">${t.logRef} ${esc(r.log_id)}</p>` : ''}`}
           <div class="nav"><a class="btn-next lnk" href="${opts.homeHref || './'}">${t.home}</a></div></div></div>`;
       } catch (e) { b.disabled = false; b.textContent = label; el.querySelector('#err').textContent = e.message; busy = false; }
     }

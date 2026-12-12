@@ -21,10 +21,19 @@ def plan(a, ctx, answers, conns):
     return {"url": f"{base}/api/events/{a.event}", "json": render(a.data, ctx) if a.data else answers}
 
 
-async def execute(a, p, conns):
+async def execute(a, p, conns, trace):
+    from . import http_response, mask_headers
     c = conns.get(a.connection)
-    async with httpx.AsyncClient(timeout=20, verify=c.verify_tls) as cl:
-        r = await cl.post(p["url"], json=p["json"], headers={"Authorization": f"Bearer {c.token}"})
+    headers = {"Authorization": f"Bearer {c.token}" if c.token else "(no token configured)"}
+    trace["request"] = {"method": "POST", "url": p["url"], "headers": mask_headers(headers), "body": p["json"]}
+    if not c.token:
+        raise RuntimeError(f"connection '{a.connection}' has no token (empty value: is the env var set?)")
+    try:
+        async with httpx.AsyncClient(timeout=20, verify=c.verify_tls) as cl:
+            r = await cl.post(p["url"], json=p["json"], headers=headers)
+    except httpx.HTTPError as e:
+        raise RuntimeError(f"cannot reach Home Assistant at {p['url']}: {type(e).__name__}: {e}") from e
+    trace["response"] = http_response(r)
     if not r.is_success:
-        raise RuntimeError(f"Home Assistant answered {r.status_code}: {r.text[:120]}")
+        raise RuntimeError(f"Home Assistant answered {r.status_code}: {r.text[:160]}")
     return f"HA {r.status_code}"

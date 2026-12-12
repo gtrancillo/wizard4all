@@ -33,7 +33,7 @@ notificación) y terminan en una sola acción. Comparación con otras herramient
 - Textos en varios idiomas (`{en: …, es: …}`); interfaz en español e inglés.
 - Destinos en orden, con condición `when`, reintentos y `continue_on_error`.
 - Los secretos no van en los wizards: las conexiones están en `config.yaml` y leen `${VARIABLES_DE_ENTORNO}`.
-- Historial de envíos.
+- Historial de llamados (`/history`): tabla filtrable con lo enviado y respondido por cada destino, y prueba de conexiones.
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Editor visual con vista previa"></p>
 

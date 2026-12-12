@@ -318,7 +318,7 @@
     $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     for (const k of ['b', 'y', 'h']) $('#tab-' + k).style.display = k === b.dataset.tab ? '' : 'none';
     if (b.dataset.tab === 'y' && M) { try { $('#ytext').value = (await post('admin/validate', { model: M })).yaml; $('#ymsg').textContent = ''; } catch (e) { showErrors(e.errors); } }
-    if (b.dataset.tab === 'h') { const h = await api('admin/history'); $('#tab-h').innerHTML = `<div class="panel"><h4>${esc(t('history'))}</h4>` + (h.map(x => `<div class="field"><b>${esc(x.wizard)}</b> <small>${new Date(x.ts * 1000).toLocaleString()} ${x.ok ? '✅' : '⚠️'}</small><pre class="plan">${esc(JSON.stringify(x.answers))}</pre></div>`).join('') || '<div class="hint2">—</div>') + '</div>'; }
+    if (b.dataset.tab === 'h') $('#tab-h').innerHTML = `<iframe src="history${ID ? '?wizard=' + encodeURIComponent(ID) : ''}" style="width:100%;height:calc(100vh - 90px);border:0;border-radius:16px;background:var(--bg)"></iframe>`;
   });
   $('#yapply').onclick = async () => { try { const r = await post('admin/validate', { yaml: $('#ytext').value }); M = r.model; showErrors(null); mark(); render(); $('#ymsg').textContent = '✓ OK'; } catch (e) { showErrors(e.errors); } };
   $('#ysave').onclick = async () => { try { const r = await api('admin/wizards/' + ID, { method: 'PUT', body: JSON.stringify({ yaml: $('#ytext').value }) }); M = r.model; dirty = false; showErrors(null); toast('✓ ' + t('saved')); render(); } catch (e) { showErrors(e.errors); } };

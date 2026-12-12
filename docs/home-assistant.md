@@ -20,6 +20,18 @@ server, and the service `wizard4all.get_url` (returns the link of a wizard, for 
 Mixed content: if HA is served over HTTPS the browser blocks an `http://` iframe. Put the server behind HTTPS
 (reverse proxy) or proxy it through HA (e.g. `hass_ingress`) and give that URL.
 
+With `hass_ingress` the app is served under a path of HA (e.g. `https://ha.example.com/w4a`): all links and API calls
+of the pages are relative, so nothing has to be configured in Wizard4All. The **server** still needs to reach HA by
+itself: `url` in `config.yaml` is the address of HA *as seen from the Wizard4All container* (e.g.
+`http://192.168.1.10:8123`; `homeassistant.local` usually does not resolve inside Docker) and `token` must not be empty.
+
+## Troubleshooting: the call history
+Open `/history` (or the editor's *History* tab). Every submit is logged with what was sent to each destination and
+what it answered; a page that could not read a value (`state()`, `default_from`, shown as `?`) is logged as
+*Page load (read failed)* with the reason. **Test connections** checks every connection (`GET /api/` with the token
+for Home Assistant). Typical answers: `ConnectError` → wrong URL/host not reachable from the container; `HTTP 401` →
+wrong/empty token; `HTTP 400` from `script/turn_on` → the script does not exist or rejects a variable.
+
 ## Notification that opens a wizard (Android)
 ```yaml
 action: notify.mobile_app_phone

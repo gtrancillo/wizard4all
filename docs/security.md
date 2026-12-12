@@ -7,3 +7,10 @@
 - Templates run in a Jinja sandbox. Wizard authors are trusted (they choose URLs and topics), so run the editor only for yourself.
 - Secrets belong in environment variables referenced as `${VAR}` in `config.yaml`, never in wizard files.
 - Answers are validated server-side; hidden steps/fields are dropped; unknown ids are ignored.
+
+## Call history
+`data/history.jsonl` keeps, per call, the answers, the summary and what was sent to each destination and answered
+(bodies cut at 4000 characters; headers whose name contains auth/token/key/secret/pass/cookie/signature are masked, so
+the HA token is never written). The page and its API are protected like the editor (`WIZARD4ALL_ADMIN_TOKEN`,
+`WIZARD4ALL_EDITOR=0` turns both off). Set `history: false` on a wizard to keep no record of it. The file is trimmed to
+its newest 2000 lines when it passes 5 MB.

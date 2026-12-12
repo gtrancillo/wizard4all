@@ -33,7 +33,7 @@ short YAML file, opened from a link (for example from a notification), ending in
 - Texts in several languages (`{en: …, es: …}`); interface in English and Spanish.
 - Destinations run in order, with `when` conditions, retries and `continue_on_error`.
 - Secrets stay out of wizard files: connections live in `config.yaml` and read `${ENV_VARS}`.
-- Submission history.
+- Call history (`/history`): filterable table with the request/answer of every destination, and a connection test.
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Visual editor with live preview"></p>
 
