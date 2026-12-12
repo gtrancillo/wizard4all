@@ -7,9 +7,10 @@ from .conditions import validate_condition
 
 ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+RESERVED_IDS = {"answers", "now", "timedelta", "state", "wizard"}   # names templates already use
 I18n = Union[str, dict[str, str]]
 FIELD_TYPES = ["text", "textarea", "number", "slider", "toggle", "select", "chips",
-               "multichips", "date", "time", "info"]
+               "multichips", "buttons", "date", "time", "info"]
 
 
 class Strict(BaseModel):
@@ -32,7 +33,7 @@ class DefaultFrom(Strict):
 class Field_(Strict):
     id: str
     type: Literal["text", "textarea", "number", "slider", "toggle", "select", "chips",
-                  "multichips", "date", "time", "info"] = "text"
+                  "multichips", "buttons", "date", "time", "info"] = "text"   # buttons: big option buttons
     label: Optional[I18n] = None
     hint: Optional[I18n] = None
     placeholder: Optional[I18n] = None
@@ -57,6 +58,8 @@ class Field_(Strict):
     def _id(cls, v):
         if not ID_RE.match(v):
             raise ValueError("field id must be letters, digits or _ (not starting with a digit)")
+        if v in RESERVED_IDS:
+            raise ValueError(f"field id '{v}' is reserved (used by templates): pick another name")
         return v
 
     @field_validator("options", mode="before")
@@ -75,7 +78,7 @@ class Field_(Strict):
 
     @model_validator(mode="after")
     def _check(self):
-        if self.type in ("select", "chips", "multichips") and not self.options:
+        if self.type in ("select", "chips", "multichips", "buttons") and not self.options:
             raise ValueError(f"field '{self.id}': type {self.type} needs options")
         if self.pattern:
             try:
@@ -87,7 +90,7 @@ class Field_(Strict):
 
 class Step(Strict):
     id: str
-    title: I18n
+    title: Optional[I18n] = None     # optional: leave it out to save vertical space (phones)
     description: Optional[I18n] = None
     show_if: Optional[dict] = None
     fields: list[Field_] = []
@@ -177,6 +180,8 @@ class Wizard(Strict):
     done_message: Optional[I18n] = None
     summary: Optional[I18n] = None
     history: bool = True
+    show_title: bool = True   # show the big wizard title above the progress bar
+    confirm: bool = True      # false: no summary/confirm screen, the last step submits
     steps: list[Step] = Field(min_length=1)
     on_submit: list[Action] = []
 

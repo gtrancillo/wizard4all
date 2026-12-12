@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 import os
 import pathlib
@@ -5,7 +7,7 @@ import time
 from typing import Any, Optional
 import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -15,6 +17,7 @@ from .config import WizardStore, dump_yaml, format_errors, load_config
 from .connections import Connections
 from .engine import AnswerError, clean_answers, runner_view
 from .i18n import tr
+from .journal import Journal, describe, public_results
 from .models import Wizard
 from .templating import make_context, render_str
 
@@ -32,9 +35,13 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     editor_on = os.environ.get("WIZARD4ALL_EDITOR", "1") != "0"
     admin_token = os.environ.get("WIZARD4ALL_ADMIN_TOKEN", "")
     allow_commands = os.environ.get("WIZARD4ALL_ALLOW_COMMANDS", "0") == "1"
-    history_file = data / "history.jsonl"
+    journal = Journal(data / "history.jsonl")
 
     app = FastAPI(title="Wizard4All", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.exception_handler(Exception)
+    async def any_error(request: Request, exc: Exception):   # never answer with a plain-text 500
+        return JSONResponse({"detail": describe(exc)}, status_code=500)
 
     def conns() -> Connections:  # config.yaml is re-read each time, like wizards
         return Connections(load_config(data / "config.yaml"))
@@ -45,7 +52,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     def admin(x_admin_token: str = Header(default="")):
         if not editor_on:
             raise HTTPException(404, "editor disabled")
-        if admin_token and x_admin_token != admin_token:
+        if admin_token and not hmac.compare_digest(x_admin_token.encode(), admin_token.encode()):
             raise HTTPException(401, "admin token required")
 
     def load_or_404(wid: str) -> Wizard:
@@ -80,17 +87,24 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
                 out.append({"id": wid, "title": wid, "emoji": "⚠️", "description": "invalid wizard", "invalid": True})
         return out
 
-    def view_of(w: Wizard, wid: str, lang: str) -> dict:
+    def view_of(w: Wizard, wid: str, lang: str, log: bool = False) -> dict:
         c = conns()
-        return runner_view(w, wid, lang, tz(), c.state_fn(), c.fetch_default)
+        view = runner_view(w, wid, lang, tz(), c.state_fn(), c.fetch_default)
+        if log and c.reads and w.history:   # the page opened but some value could not be read: keep why
+            journal.add({"kind": "load", "wizard": wid, "lang": lang, "ok": False, "reads": c.reads})
+        return view
 
     @app.get("/api/wizards/{wid}")
     async def get_wizard(wid: str, lang: str = "en"):
-        return view_of(load_or_404(wid), wid, lang)
+        return view_of(load_or_404(wid), wid, lang, log=True)
 
-    def ctx_for(w: Wizard, wid: str, answers: dict) -> dict:
-        c = conns()
-        return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid}})
+    def ctx_for(w: Wizard, wid: str, answers: dict, c: Optional[Connections] = None, user: str = "") -> dict:
+        c = c or conns()
+        return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid, "user": user}})
+
+    def user_of(request: Request) -> str:
+        """Who is answering, when a proxy says so (hass_ingress: headers: {X-Remote-User: $username})."""
+        return request.headers.get("x-remote-user", "")[:120]
 
     def answers_or_400(w: Wizard, raw: dict) -> dict:
         try:
@@ -116,16 +130,36 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     @app.post("/api/wizards/{wid}/submit")
     async def submit(wid: str, request: Request, lang: str = "en"):
         w = load_or_404(wid)
-        answers = answers_or_400(w, (await request.json()).get("answers", {}))
-        results = await run_actions(w, answers, ctx_for(w, wid, answers), conns(), allow_commands)
-        ok = all(r["ok"] for r in results)
+        try:
+            raw = (await request.json()).get("answers", {})
+        except ValueError:
+            raise HTTPException(400, "body must be JSON: {\"answers\": {...}}")
+        answers = answers_or_400(w, raw)
+        t0 = time.monotonic()
+        user = user_of(request)
+        entry: dict = {"kind": "submit", "wizard": wid, "lang": lang, "answers": answers,
+                       "client": request.headers.get("user-agent", "")[:160]}
+        if user:
+            entry["user"] = user
+        body: dict
+        try:
+            c = conns()
+            results = await run_actions(w, answers, ctx_for(w, wid, answers, c, user), c, allow_commands)
+            ok = all(r["ok"] for r in results)
+            entry.update(ok=ok, results=results)
+            if c.reads:
+                entry["reads"] = c.reads
+            body = {"ok": ok, "message": tr(w.done_message, lang) or "", "results": public_results(results)}
+            if ok and not w.confirm:   # no confirm screen: show what was done on the final screen instead
+                body["summary"] = entry["summary"] = render_summary(w, wid, answers, lang)
+        except Exception as e:  # noqa: BLE001 - logged and answered as JSON, never a bare 500
+            entry.update(ok=False, error=describe(e))
+            body = {"ok": False, "message": "", "error": describe(e), "results": []}
+        entry["ms"] = round((time.monotonic() - t0) * 1000)
         if w.history:
-            with history_file.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"ts": time.time(), "wizard": wid, "answers": answers, "ok": ok,
-                                     "results": [{k: v for k, v in r.items() if k != "plan"} for r in results]},
-                                    ensure_ascii=False, default=str) + "\n")
-        body = {"ok": ok, "message": tr(w.done_message, lang) or "", "results": results}
-        return JSONResponse(body, status_code=200 if ok else 502)
+            body["log_id"] = journal.add(entry)["id"]
+        # always 200: proxies in front (HA ingress, Cloudflare…) may replace a 5xx body with their own HTML page
+        return JSONResponse(body)
 
     # ------------------------------------------------------------------ admin / editor
     def wizard_payload(wid: str) -> dict:
@@ -138,7 +172,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return {"connections": {k: v.type for k, v in c.connections.items()},
                 "commands_allowed": allow_commands,
                 "field_types": ["text", "textarea", "number", "slider", "toggle", "select", "chips",
-                                "multichips", "date", "time", "info"]}
+                                "multichips", "buttons", "date", "time", "info"]}
 
     @app.get("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
     async def admin_get(wid: str):
@@ -220,23 +254,59 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return {"answers": answers, "summary": render_summary(w, "preview", answers, lang), "results": results}
 
     @app.get("/api/admin/history", dependencies=[Depends(admin)])
-    async def history(limit: int = Query(50, le=500)):
-        if not history_file.is_file():
-            return []
-        lines = history_file.read_text(encoding="utf-8").splitlines()[-limit:]
-        return [json.loads(x) for x in reversed(lines)]
+    async def history(wizard: str = "", kind: str = "", result: str = "", q: str = "", since: float = 0,
+                      until: float = 0, order: str = "desc", limit: int = Query(50, ge=1, le=500),
+                      offset: int = Query(0, ge=0)):
+        return journal.query(wizard, kind, result, q, since, until, order, limit, offset)
+
+    @app.get("/api/admin/history/{entry_id}", dependencies=[Depends(admin)])
+    async def history_entry(entry_id: str):
+        e = journal.get(entry_id)
+        if not e:
+            raise HTTPException(404, "entry not found")
+        return e
+
+    @app.post("/api/admin/test-connections", dependencies=[Depends(admin)])
+    async def test_connections():
+        t0 = time.monotonic()
+        checks = await conns().test()
+        ok = all(x.get("ok") for x in checks)
+        e = journal.add({"kind": "test", "ok": ok, "checks": checks, "ms": round((time.monotonic() - t0) * 1000)})
+        return {"ok": ok, "checks": checks, "log_id": e["id"]}
 
     # ------------------------------------------------------------------ static
+    # Browsers must never run an old runner.js/editor.js against a newer server (an unknown field type would
+    # silently render as a text box): pages link the assets with ?v=<content hash> and /static is revalidated.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.middleware("http")
+    async def no_stale_assets(request: Request, call_next):
+        resp = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    def page(name: str) -> HTMLResponse:
+        html = (STATIC / name).read_text(encoding="utf-8")
+        for asset in ("style.css", "runner.js", "editor.js", "history.js"):
+            v = hashlib.sha1((STATIC / asset).read_bytes()).hexdigest()[:10]
+            html = html.replace(f'static/{asset}"', f'static/{asset}?v={v}"')
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/")
     async def index():
-        return FileResponse(STATIC / "index.html")
+        return page("index.html")
+
+    @app.get("/history")
+    async def history_page():
+        if not editor_on:
+            raise HTTPException(404, "editor disabled")
+        return page("history.html")
 
     @app.get("/editor")
     async def editor_page():
         if not editor_on:
             raise HTTPException(404, "editor disabled")
-        return FileResponse(STATIC / "editor.html")
+        return page("editor.html")
 
     return app

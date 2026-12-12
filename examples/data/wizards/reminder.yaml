@@ -1,0 +1,46 @@
+# Reply to a reminder: accept, or snooze it with one choice. "Other…" opens a second screen.
+# Big option buttons (type: buttons) only pick; "Send" is always the button that sends.
+title: {en: "Reminder", es: "Recordatorio"}
+emoji: ⏰
+accent: "#f76b15"
+confirm: false            # no summary screen: the last screen sends, the summary shows on the final screen
+summary:                  # any text can be per language; every answer is a template variable
+  en: >-
+    {% if reply == 'done' %}Marked as done.{% elif snooze == 'other' and mode == 'at' %}I'll remind you at {{ at }}.{%
+    elif snooze == 'other' %}I'll remind you in {{ minutes }} min.{% else %}I'll remind you in {{ snooze }} min.{% endif %}
+  es: >-
+    {% if reply == 'done' %}Marcado como hecho.{% elif snooze == 'other' and mode == 'at' %}Te recuerdo a las {{ at }}.{%
+    elif snooze == 'other' %}Te recuerdo en {{ minutes }} min.{% else %}Te recuerdo en {{ snooze }} min.{% endif %}
+steps:
+  - id: reply
+    title: {en: "Take the clothes out of the washer", es: "Sacar la ropa del lavarropas"}
+    fields:
+      - id: reply
+        type: buttons
+        default: done                       # preselected: "Send" accepts right away
+        options:
+          - {value: done, label: {en: "✅ Done", es: "✅ Listo"}}
+      - id: snooze
+        type: buttons
+        label: {en: "⏰ Snooze for…", es: "⏰ ¿Aplazar por…?"}
+        options:                            # picking one clears "Done" (same step, other buttons field)
+          - {value: 5, label: "5 min"}
+          - {value: 15, label: "15 min"}
+          - {value: 30, label: "30 min"}
+          - {value: 60, label: {en: "1 hour", es: "1 hora"}}
+          - {value: other, label: {en: "Other…", es: "Otro…"}}
+  - id: custom
+    title: {en: "When should I remind you?", es: "¿Cuándo te recuerdo?"}
+    show_if: {field: snooze, equals: other}
+    fields:
+      - id: mode
+        type: chips
+        default: in
+        options:
+          - {value: in, label: {en: "In…", es: "Dentro de…"}}
+          - {value: at, label: {en: "At a time", es: "A una hora"}}
+      - {id: minutes, type: slider, min: 5, max: 240, step: 5, default: 90, unit: min, required: true, show_if: {field: mode, equals: in}}
+      - {id: at, type: time, required: true, default_template: "{{ (now() + timedelta(hours=2)).strftime('%H:%M') }}", show_if: {field: mode, equals: at}}
+# No destination here so the example works anywhere. With Home Assistant, for instance:
+# on_submit:
+#   - {type: homeassistant, connection: ha, script: reminder_reply}   # the answers arrive as script variables

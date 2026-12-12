@@ -3,33 +3,59 @@
     "step": {
       "user": {
         "title": "Servidor Wizard4All",
-        "description": "Dirección de tu servidor Wizard4All (la app independiente).",
+        "description": "Dirección del servidor Wizard4All tal como la alcanza Home Assistant (p. ej. http://192.168.1.20:8099), y cómo mostrarlo. Recomendado: **ingress** (con la integración hass_ingress): solo entra quien inició sesión en Home Assistant y no hace falta exponer otro puerto ni túnel.",
         "data": {
           "url": "URL del servidor",
+          "mode": "Cómo se muestra"
+        }
+      },
+      "ingress": {
+        "title": "Panel de ingress",
+        "description": "Nombre del panel de hass_ingress que apunta a este servidor (la parte de la dirección después del dominio: https://tu-ha/**wizard4all**). Los enlaces de `wizard4all.get_url` abrirán los wizards dentro de ese panel.",
+        "data": {
+          "panel": "Panel"
+        }
+      },
+      "iframe": {
+        "title": "Panel en la barra lateral",
+        "description": "Se agrega un panel que abre la URL del servidor directamente: el navegador y el celular (también fuera de casa) tienen que poder llegar a esa URL, idealmente por HTTPS.",
+        "data": {
           "title": "Título en la barra lateral",
           "icon": "Icono"
         }
       }
     },
     "error": {
-      "cannot_connect": "No se pudo conectar (GET /healthz)."
+      "cannot_connect": "No se pudo conectar (GET /healthz). Revisá la URL: es la que usa Home Assistant, no el navegador."
     },
     "abort": {
       "already_configured": "Este servidor ya está configurado."
     }
   },
+  "selector": {
+    "mode": {
+      "options": {
+        "ingress": "Ingress (recomendado): a través de un panel de hass_ingress, con el login de Home Assistant",
+        "iframe": "Iframe: el navegador abre la URL del servidor directamente"
+      }
+    }
+  },
   "services": {
     "get_url": {
       "name": "Obtener URL del wizard",
-      "description": "Devuelve la URL que abre un wizard, para notificaciones o botones.",
+      "description": "Devuelve el enlace que abre un wizard, para notificaciones o botones.",
       "fields": {
         "wizard": {
           "name": "Wizard",
-          "description": "Id del wizard (nombre de archivo sin .yaml)."
+          "description": "Id del wizard (nombre del archivo sin .yaml)."
         },
         "lang": {
           "name": "Idioma",
           "description": "Opcional: en, es…"
+        },
+        "absolute": {
+          "name": "URL absoluta",
+          "description": "Modo ingress: anteponer la URL externa de Home Assistant (para correos o apps que no son la de Home Assistant). Sin esto el enlace es relativo, que es lo que espera la app de Home Assistant."
         }
       }
     }

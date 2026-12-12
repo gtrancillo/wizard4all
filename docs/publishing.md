@@ -1,9 +1,31 @@
-# Publishing checklist (GitHub + HACS + Docker)
-1. Create the repository `gtrancillo/wizard4all` on GitHub (public, no README/license: they already exist) and push `main`.
-2. Repository settings → **About**: add a description ("Multi-step wizards defined in YAML, with a no-code editor") and the topics
-   `home-assistant`, `hacs`, `wizard`, `forms`, `yaml`, `self-hosted`. HACS requires a description and topics.
-3. Settings → Actions → General: allow GitHub Actions. Check that the `tests`, `hacs` and `hassfest` workflows pass.
-4. Settings → Packages: after the first image build, make `wizard4all` public if you want anonymous pulls.
-5. Tag a release to publish the Docker image and give HACS a version: `git tag v0.1.0 && git push --tags`, then create a GitHub Release from that tag.
-6. Install in Home Assistant: HACS → ⋮ → *Custom repositories* → `https://github.com/gtrancillo/wizard4all`, category *Integration*.
-7. To appear in the default HACS list, follow https://hacs.xyz/docs/publish/include (needs brand images in `home-assistant/brands`, at least one release, and passing HACS/hassfest checks).
+# Publishing checklist (maintainers)
+
+🇪🇸 [Leer en español](es/publishing.md)
+
+## Every release
+1. `CHANGELOG.md`: move the changes under the new version and date.
+2. Same version in `pyproject.toml`, `src/wizard4all/__init__.py` and `custom_components/wizard4all/manifest.json`.
+3. CI green on `main`: `tests` (server + HA integration), `hacs`, `hassfest`.
+4. Tag and release:
+   ```bash
+   git tag v0.2.0 && git push origin v0.2.0
+   ```
+   then *Releases → Draft a new release* from the tag, with the changelog section as notes. The tag builds and pushes
+   the Docker image `ghcr.io/gtrancillo/wizard4all:<version>` and `:latest` (workflow `docker`); HACS offers the
+   release to users.
+
+## Once
+- *Settings → General* (repository *About*, the ⚙ next to it): description and topics. **HACS requires both**; the
+  `hacs` workflow fails without them. Topics: `home-assistant`, `hacs`, `hacs-integration`, `homeassistant`, `wizard`,
+  `forms`, `yaml`, `self-hosted`, `no-code`.
+- *Settings → Code security → Private vulnerability reporting*: enable (referenced by `SECURITY.md`).
+- *Packages*: after the first image build, make `wizard4all` public so it can be pulled without logging in.
+- *Settings → Branches*: protect `main` (require the CI checks).
+
+## HACS
+- As a custom repository it works today: HACS → ⋮ → *Custom repositories* → this URL, type *Integration*.
+- To appear in the default HACS list (https://hacs.xyz/docs/publish/include): at least one GitHub release, passing
+  `hacs` and `hassfest` checks, description and topics, and brand images (`icon.png` 256×256, optionally `logo.png`)
+  added to [home-assistant/brands](https://github.com/home-assistant/brands) under `custom_integrations/wizard4all/`.
+  Then open a pull request to [hacs/default](https://github.com/hacs/default) adding `gtrancillo/wizard4all` to the
+  `integration` file. Remove `ignore: brands` from `.github/workflows/hacs.yml` once the brand images are merged.

@@ -3,12 +3,38 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = Wizard4All.esc;
   const UI = {
-    en: { general: 'General', steps: 'Steps', dest: 'Destinations (on submit)', addStep: '＋ Step', addField: '＋ Field', addAct: '＋ Destination', title: 'Title', emoji: 'Emoji', accent: 'Color', desc: 'Description', submit: 'Submit button', done: 'Done message', summary: 'Summary (template)', showIf: 'Show only if…', noCond: 'Always shown', addCond: '＋ condition', saved: 'Saved', type: 'Type', label: 'Label', hint: 'Hint', required: 'Required', def: 'Default value', defTpl: 'Default (template)', min: 'Min', max: 'Max', step: 'Step', unit: 'Unit', options: 'Options', addOpt: '＋ option', fieldId: 'Field id', stepId: 'Step id', remove: 'Remove', conn: 'Connection', preview: 'Live preview' },
-    es: { general: 'General', steps: 'Pasos', dest: 'Destinos (al enviar)', addStep: '＋ Paso', addField: '＋ Campo', addAct: '＋ Destino', title: 'Título', emoji: 'Emoji', accent: 'Color', desc: 'Descripción', submit: 'Botón de envío', done: 'Mensaje final', summary: 'Resumen (plantilla)', showIf: 'Mostrar solo si…', noCond: 'Siempre visible', addCond: '＋ condición', saved: 'Guardado', type: 'Tipo', label: 'Etiqueta', hint: 'Ayuda', required: 'Obligatorio', def: 'Valor por defecto', defTpl: 'Defecto (plantilla)', min: 'Mín', max: 'Máx', step: 'Paso', unit: 'Unidad', options: 'Opciones', addOpt: '＋ opción', fieldId: 'Id del campo', stepId: 'Id del paso', remove: 'Quitar', conn: 'Conexión', preview: 'Vista previa en vivo' },
+    en: { general: 'General', steps: 'Steps', dest: 'Destinations (on submit)', addStep: '＋ Step', addField: '＋ Field', addAct: '＋ Destination', title: 'Title', emoji: 'Emoji', accent: 'Color', desc: 'Description', submit: 'Submit button', done: 'Done message', summary: 'Summary (template)', showIf: 'Show only if…', noCond: 'Always shown', addCond: '＋ condition', saved: 'Saved', type: 'Type', label: 'Label', hint: 'Hint', required: 'Required', def: 'Default value', defTpl: 'Default (template)', min: 'Min', max: 'Max', step: 'Step', unit: 'Unit', options: 'Options', addOpt: '＋ option', fieldId: 'Field id', stepId: 'Step id', remove: 'Remove', conn: 'Connection', optional: '(optional)', showTitle: 'Show title on the page', confirmStep: 'Summary/confirm screen', preview: 'Live preview', del: 'Delete', up: 'Move up', down: 'Move down', pvStep: 'Preview this step', pvFull: 'Full wizard (all steps)', pvSummary: 'Summary screen', ignoreCond: 'Ignore conditions', paused: 'Preview paused until this is fixed:', save: 'Save', previewBtn: 'Preview', translations: 'Translations', oneLang: 'Single language', delWiz: 'Delete wizard', history: 'History', saveHistory: 'Keep history', text: 'Text', regex: 'Pattern (regex)', eg: 'e.g.', value: 'value', on: 'on', yes: 'yes', no: 'no',
+      condJson: 'Compound condition all / any / not (JSON)', op_equals: 'is', op_not_equals: 'is not', op_in: 'is one of', op_not_in: 'is none of', op_gt: 'greater than', op_lt: 'less than', op_truthy: 'has a value (yes/no)',
+      defFrom: 'Default from (connection)', attribute: 'attribute', name: 'Name', headers: 'Headers', body: 'Body', format: 'Format', retries: 'Retries', data: 'Data', topic: 'Topic', payload: 'Payload', retain: 'retain',
+      emptyJson: '(empty = all answers as JSON)', emptyVars: '(empty = all answers as variables)', argLine: 'one argument per line', cmdOff: '⚠ command actions are disabled on this server (WIZARD4ALL_ALLOW_COMMANDS=1)',
+      when: 'Run only if…', contErr: 'Continue if it fails', m_script: 'script', m_service: 'service', m_event: 'event',
+      ty_text: 'text', ty_textarea: 'long text', ty_number: 'number', ty_slider: 'slider', ty_toggle: 'switch', ty_select: 'list', ty_chips: 'chips (one)', ty_multichips: 'chips (several)', ty_buttons: 'big buttons', ty_date: 'date', ty_time: 'time', ty_info: 'info',
+      fieldWord: 'Field', optWord: 'Option', stepWord: 'Step', nameWord: 'Name', newId: 'ID (lowercase letters, digits, - _):', discard: 'Discard unsaved changes?', delQ: 'Delete', dryNote: 'Dry-run: the send button shows what would be sent, without sending.',
+      newBtn: '＋ New', tabBuilder: 'Builder', tabYaml: 'YAML', tabHistory: 'History', yApply: 'Apply to builder', ySave: 'Save YAML as is', close: 'Close', open: 'Open', screen: 'Screen to preview' },
+    es: { general: 'General', steps: 'Pasos', dest: 'Destinos (al enviar)', addStep: '＋ Paso', addField: '＋ Campo', addAct: '＋ Destino', title: 'Título', emoji: 'Emoji', accent: 'Color', desc: 'Descripción', submit: 'Botón de envío', done: 'Mensaje final', summary: 'Resumen (plantilla)', showIf: 'Mostrar solo si…', noCond: 'Siempre visible', addCond: '＋ condición', saved: 'Guardado', type: 'Tipo', label: 'Etiqueta', hint: 'Ayuda', required: 'Obligatorio', def: 'Valor por defecto', defTpl: 'Defecto (plantilla)', min: 'Mín', max: 'Máx', step: 'Paso', unit: 'Unidad', options: 'Opciones', addOpt: '＋ opción', fieldId: 'Id del campo', stepId: 'Id del paso', remove: 'Quitar', conn: 'Conexión', optional: '(opcional)', showTitle: 'Mostrar título en la página', confirmStep: 'Pantalla de resumen/confirmación', preview: 'Vista previa en vivo', del: 'Eliminar', up: 'Subir', down: 'Bajar', pvStep: 'Ver este paso', pvFull: 'Wizard completo (todos los pasos)', pvSummary: 'Pantalla de resumen', ignoreCond: 'Ignorar condiciones', paused: 'Vista previa en pausa hasta corregir esto:', save: 'Guardar', previewBtn: 'Vista previa', translations: 'Traducciones', oneLang: 'Un solo idioma', delWiz: 'Eliminar wizard', history: 'Historial', saveHistory: 'Guardar historial', text: 'Texto', regex: 'Patrón (regex)', eg: 'ej.', value: 'valor', on: 'activado', yes: 'sí', no: 'no',
+      condJson: 'Condición compuesta all / any / not (JSON)', op_equals: 'es igual a', op_not_equals: 'es distinto de', op_in: 'es uno de', op_not_in: 'no es ninguno de', op_gt: 'mayor que', op_lt: 'menor que', op_truthy: 'tiene valor (sí/no)',
+      defFrom: 'Defecto desde (conexión)', attribute: 'atributo', name: 'Nombre', headers: 'Cabeceras', body: 'Cuerpo', format: 'Formato', retries: 'Reintentos', data: 'Datos', topic: 'Tópico', payload: 'Contenido', retain: 'retener',
+      emptyJson: '(vacío = todas las respuestas como JSON)', emptyVars: '(vacío = todas las respuestas como variables)', argLine: 'un argumento por línea', cmdOff: '⚠ las acciones de comando están desactivadas en este servidor (WIZARD4ALL_ALLOW_COMMANDS=1)',
+      when: 'Ejecutar solo si…', contErr: 'Seguir aunque falle', m_script: 'script', m_service: 'servicio', m_event: 'evento',
+      ty_text: 'texto', ty_textarea: 'texto largo', ty_number: 'número', ty_slider: 'deslizador', ty_toggle: 'interruptor', ty_select: 'lista', ty_chips: 'chips (uno)', ty_multichips: 'chips (varios)', ty_buttons: 'botones grandes', ty_date: 'fecha', ty_time: 'hora', ty_info: 'información',
+      fieldWord: 'Campo', optWord: 'Opción', stepWord: 'Paso', nameWord: 'Nombre', newId: 'ID (minúsculas, números, - _):', discard: '¿Descartar los cambios sin guardar?', delQ: '¿Eliminar', dryNote: 'Prueba: el botón de envío muestra lo que se enviaría, sin enviarlo.',
+      newBtn: '＋ Nuevo', tabBuilder: 'Constructor', tabYaml: 'YAML', tabHistory: 'Historial', yApply: 'Aplicar al constructor', ySave: 'Guardar YAML tal cual', close: 'Cerrar', open: 'Abrir', screen: 'Pantalla a previsualizar' },
   };
   let lang = localStorage.getItem('wz_uilang') || (navigator.language || 'en').slice(0, 2); if (!UI[lang]) lang = 'en';
   const t = k => UI[lang][k] || k;
-  const TYPES = ['text', 'textarea', 'number', 'slider', 'toggle', 'select', 'chips', 'multichips', 'date', 'time', 'info'];
+  const IC = {
+    trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', up: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="M12 5v14M5 12l7 7 7-7"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    grip: '<circle cx="9" cy="6" r="1.3"/><circle cx="15" cy="6" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="18" r="1.3"/><circle cx="15" cy="18" r="1.3"/>',
+  };
+  const ico = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+  const btn = (act, attrs, icon, title, cls = 's') => `<button class="${cls}" data-act="${act}" ${attrs} title="${esc(title)}" aria-label="${esc(title)}">${ico(icon)}</button>`;
+  const rmBtn = (p, i) => btn('rm', `data-p="${p}" data-i="${i}"`, 'trash', t('del'), 's d');
+  const mvBtns = (p, i) => btn('mv', `data-p="${p}" data-i="${i}" data-d="-1"`, 'up', t('up')) + btn('mv', `data-p="${p}" data-i="${i}" data-d="1"`, 'down', t('down'));
+  const grip = `<span class="handle" data-handle="1">${ico('grip')}</span>`;
+  const TYPES = ['text', 'textarea', 'number', 'slider', 'toggle', 'select', 'chips', 'multichips', 'buttons', 'date', 'time', 'info'];
   const OPS = ['equals', 'not_equals', 'in', 'not_in', 'gt', 'lt', 'truthy'];
   let M = null, ID = null, INFO = {}, SCHEMA = { connections: {} }, TOKEN = sessionStorage.getItem('wz_tok') || '', pv = null, dirty = false;
 
@@ -21,7 +47,14 @@
     return j;
   }
   const post = (p, b) => api(p, { method: 'POST', body: JSON.stringify(b) });
-  function showErrors(errs) { const b = $('#errs'); if (!errs || !errs.length) { b.style.display = 'none'; return; } b.style.display = 'block'; b.innerHTML = '<b>⚠️</b> ' + errs.map(e => `<div><code>${esc(e.path)}</code> ${esc(e.message)}</div>`).join(''); }
+  // errors show up twice: at the top of the builder AND inside the sticky preview, so they are never off-screen while typing
+  function showErrors(errs) {
+    const b = $('#errs'), q = $('#perrs');
+    if (!errs || !errs.length) { b.style.display = 'none'; q.style.display = 'none'; return; }
+    const list = errs.map(e => `<div><code>${esc(e.path)}</code> ${esc(e.message)}</div>`).join('');
+    b.style.display = 'block'; b.innerHTML = '<b>⚠️</b> ' + list;
+    q.style.display = 'block'; q.innerHTML = `<b>⚠️ ${esc(t('paused'))}</b>` + list;
+  }
   function toast(m) { const x = $('#toast'); x.textContent = m; x.style.display = 'block'; setTimeout(() => x.style.display = 'none', 1600); }
 
   // ---------------------------------------------------------------- path helpers
@@ -33,13 +66,13 @@
   function area(p, rows = 3, ph = '') { return `<textarea data-p="${p}" rows="${rows}" placeholder="${esc(ph)}">${esc(getp(M, p) ?? '')}</textarea>`; }
   function num(p) { const v = getp(M, p); return `<input type="number" step="any" data-p="${p}" data-num="1" value="${esc(v ?? '')}">`; }
   function chk(p, label, defTrue) { const v = getp(M, p); const on = defTrue ? v !== false : !!v; return `<label style="display:flex;gap:6px;align-items:center;flex:none"><input type="checkbox" data-p="${p}" data-chk="${defTrue ? 't' : '1'}" ${on ? 'checked' : ''}> ${esc(label)}</label>`; }
-  function sel(p, opts, blank) { const v = getp(M, p); return `<select data-p="${p}">${blank !== undefined ? `<option value="">${esc(blank)}</option>` : ''}${opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
+  function sel(p, opts, blank, lab = o => o) { const v = getp(M, p); return `<select data-p="${p}">${blank !== undefined ? `<option value="">${esc(blank)}</option>` : ''}${opts.map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(lab(o))}</option>`).join('')}</select>`; }
   // text that can be plain or {en, es}
   function i18n(p, { area: isArea = false, ph = '' } = {}) {
     const v = getp(M, p), multi = v && typeof v === 'object';
     const one = (val, attr) => isArea ? `<textarea rows="2" ${attr}>${esc(val ?? '')}</textarea>` : `<input type="text" ${attr} value="${esc(val ?? '')}" placeholder="${esc(ph)}">`;
-    if (!multi) return `<div class="i18n">${one(v, `data-p="${p}"`)}<button class="s" data-act="i18n-on" data-p="${p}" title="translations">🌐</button></div>`;
-    return `<div class="i18n"><div class="langs">${['en', 'es'].map(l => `<div><span>${l}</span>${one(v[l], `data-p="${p}.${l}"`)}</div>`).join('')}</div><button class="s" data-act="i18n-off" data-p="${p}" title="single language">✕</button></div>`;
+    if (!multi) return `<div class="i18n">${one(v, `data-p="${p}"`)}<button class="s" data-act="i18n-on" data-p="${p}" title="${esc(t('translations'))}" aria-label="${esc(t('translations'))}">${ico('globe')}</button></div>`;
+    return `<div class="i18n"><div class="langs">${['en', 'es'].map(l => `<div><span>${l}</span>${one(v[l], `data-p="${p}.${l}"`)}</div>`).join('')}</div><button class="s" data-act="i18n-off" data-p="${p}" title="${esc(t('oneLang'))}" aria-label="${esc(t('oneLang'))}">${ico('x')}</button></div>`;
   }
   function condEditor(p, label) {
     const c = getp(M, p);
@@ -50,11 +83,11 @@
       let val = c[op]; if (op === 'in' || op === 'not_in') val = (val || []).join(', ');
       return `<div class="row"><label>${esc(label)}</label><div class="cond">
         <select data-cond="${p}" data-k="field"><option value=""></option>${fieldIds.map(f => `<option ${f === c.field ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select>
-        <select data-cond="${p}" data-k="op">${OPS.map(o => `<option ${o === op ? 'selected' : ''}>${o}</option>`).join('')}</select>
-        ${op === 'truthy' ? `<select data-cond="${p}" data-k="val"><option value="true" ${c.truthy ? 'selected' : ''}>true</option><option value="false" ${!c.truthy ? 'selected' : ''}>false</option></select>` : `<input type="text" data-cond="${p}" data-k="val" value="${esc(val ?? '')}" placeholder="${op.includes('in') ? 'a, b, c' : 'value'}">`}
-        </div><button class="s d" data-act="cond-del" data-p="${p}">✕</button></div>`;
+        <select data-cond="${p}" data-k="op">${OPS.map(o => `<option value="${o}" ${o === op ? 'selected' : ''}>${esc(t('op_' + o))}</option>`).join('')}</select>
+        ${op === 'truthy' ? `<select data-cond="${p}" data-k="val"><option value="true" ${c.truthy ? 'selected' : ''}>${t('yes')}</option><option value="false" ${!c.truthy ? 'selected' : ''}>${t('no')}</option></select>` : `<input type="text" data-cond="${p}" data-k="val" value="${esc(val ?? '')}" placeholder="${op.includes('in') ? 'a, b, c' : t('value')}">`}
+        </div>${btn('cond-del', `data-p="${p}"`, 'x', t('del'), 's d')}</div>`;
     }
-    return `<div class="row"><label>${esc(label)}</label><textarea data-json="${p}" rows="3">${esc(JSON.stringify(c, null, 1))}</textarea><button class="s d" data-act="cond-del" data-p="${p}">✕</button></div><div class="hint2">all / any / not (JSON)</div>`;
+    return `<div class="row"><label>${esc(label)}</label><textarea data-json="${p}" rows="3">${esc(JSON.stringify(c, null, 1))}</textarea>${btn('cond-del', `data-p="${p}"`, 'x', t('del'), 's d')}</div><div class="hint2">${t('condJson')}</div>`;
   }
   function allFieldIds() { return (M.steps || []).flatMap(s => (s.fields || []).filter(f => f.type !== 'info').map(f => f.id)); }
   const connsOf = type => Object.entries(SCHEMA.connections).filter(([, ty]) => ty === type).map(([n]) => n);
@@ -63,25 +96,25 @@
   function fieldHtml(sp, fi) {
     const p = `${sp}.fields.${fi}`, f = getp(M, p), ty = f.type || 'text';
     let h = `<div class="field" draggable="false" data-drag="${sp}.fields" data-i="${fi}">
-      <div class="head"><span class="handle" data-handle="1">⠿</span><b>${esc(f.id)} <small style="color:var(--mut);font-weight:400">· ${esc(ty)}</small></b>
-      <button class="s" data-act="mv" data-p="${sp}.fields" data-i="${fi}" data-d="-1">↑</button><button class="s" data-act="mv" data-p="${sp}.fields" data-i="${fi}" data-d="1">↓</button><button class="s d" data-act="rm" data-p="${sp}.fields" data-i="${fi}">✕</button></div>
-      <div class="row"><label>${t('fieldId')}</label>${txt(p + '.id')}<label>${t('type')}</label>${sel(p + '.type', TYPES)}</div>
+      <div class="head">${grip}<b>${esc(f.id)} <small style="color:var(--mut);font-weight:400">· ${esc(ty)}</small></b>
+      ${mvBtns(sp + '.fields', fi)}${rmBtn(sp + '.fields', fi)}</div>
+      <div class="row"><label>${t('fieldId')}</label>${txt(p + '.id')}<label>${t('type')}</label>${sel(p + '.type', TYPES, undefined, o => t('ty_' + o))}</div>
       <div class="row"><label>${t('label')}</label>${i18n(p + '.label')}</div>`;
-    if (ty === 'toggle' || ty === 'info') h += `<div class="row"><label>Text</label>${i18n(p + '.text', { area: ty === 'info' })}</div>`;
+    if (ty === 'toggle' || ty === 'info') h += `<div class="row"><label>${t('text')}</label>${i18n(p + '.text', { area: ty === 'info' })}</div>`;
     if (ty !== 'info') h += `<div class="row"><label>${t('hint')}</label>${i18n(p + '.hint')}</div><div class="row">${chk(p + '.required', t('required'))}</div>`;
     if (['number', 'slider'].includes(ty)) h += `<div class="row"><label>${t('min')}</label>${num(p + '.min')}<label>${t('max')}</label>${num(p + '.max')}<label>${t('step')}</label>${num(p + '.step')}<label>${t('unit')}</label>${i18n(p + '.unit')}</div>`;
-    if (['text', 'textarea'].includes(ty)) h += `<div class="row"><label>Regex</label>${txt(p + '.pattern', 'e.g. [0-9]{4}')}</div>`;
-    if (['select', 'chips', 'multichips'].includes(ty)) {
-      h += `<div class="row"><label>${t('options')}</label><div style="flex:1">` + (f.options || []).map((o, oi) => `<div class="row" style="margin:3px 0"><input type="text" data-p="${p}.options.${oi}.value" data-auto="1" value="${esc(o.value ?? '')}" placeholder="value" style="max-width:110px"><div style="flex:1">${i18n(p + '.options.' + oi + '.label')}</div><button class="s d" data-act="rm" data-p="${p}.options" data-i="${oi}">✕</button></div>`).join('') + `<button class="s" data-act="opt-add" data-p="${p}.options">${t('addOpt')}</button></div></div>`;
+    if (['text', 'textarea'].includes(ty)) h += `<div class="row"><label>${t('regex')}</label>${txt(p + '.pattern', t('eg') + ' [0-9]{4}')}</div>`;
+    if (['select', 'chips', 'multichips', 'buttons'].includes(ty)) {
+      h += `<div class="row"><label>${t('options')}</label><div style="flex:1">` + (f.options || []).map((o, oi) => `<div class="row" style="margin:3px 0"><input type="text" data-p="${p}.options.${oi}.value" data-auto="1" value="${esc(o.value ?? '')}" placeholder="${t('value')}" style="max-width:110px"><div style="flex:1">${i18n(p + '.options.' + oi + '.label')}</div>${rmBtn(p + '.options', oi)}</div>`).join('') + `<button class="s" data-act="opt-add" data-p="${p}.options">${t('addOpt')}</button></div></div>`;
     }
     if (ty !== 'info') {
       const dv = f.default;
-      h += `<div class="row"><label>${t('def')}</label>${ty === 'toggle' ? chk(p + '.default', 'on') : `<input type="text" data-p="${p}.default" data-auto="1" value="${esc(dv ?? '')}">`}<label>${t('defTpl')}</label>${txt(p + '.default_template', "{{ state('ha','sensor.x') }}")}</div>`;
+      h += `<div class="row"><label>${t('def')}</label>${ty === 'toggle' ? chk(p + '.default', t('on')) : `<input type="text" data-p="${p}.default" data-auto="1" value="${esc(dv ?? '')}">`}<label>${t('defTpl')}</label>${txt(p + '.default_template', "{{ state('ha','sensor.x') }}")}</div>`;
       const conns = Object.keys(SCHEMA.connections).filter(n => ['homeassistant', 'http'].includes(SCHEMA.connections[n]));
       if (conns.length) {
         const df = f.default_from;
-        h += `<div class="row"><label>default_from</label><select data-df="${p}" data-k="connection"><option value="">—</option>${conns.map(c => `<option ${df?.connection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` +
-          (df ? (SCHEMA.connections[df.connection] === 'homeassistant' ? `<input type="text" data-df="${p}" data-k="entity" value="${esc(df.entity ?? '')}" placeholder="entity_id"><input type="text" data-df="${p}" data-k="attribute" value="${esc(df.attribute ?? '')}" placeholder="attribute">` : `<input type="text" data-df="${p}" data-k="path" value="${esc(df.path ?? '')}" placeholder="/path"><input type="text" data-df="${p}" data-k="pick" value="${esc(df.pick ?? '')}" placeholder="json.key">`) : '') + `</div>`;
+        h += `<div class="row"><label>${t('defFrom')}</label><select data-df="${p}" data-k="connection"><option value="">—</option>${conns.map(c => `<option ${df?.connection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` +
+          (df ? (SCHEMA.connections[df.connection] === 'homeassistant' ? `<input type="text" data-df="${p}" data-k="entity" value="${esc(df.entity ?? '')}" placeholder="entity_id"><input type="text" data-df="${p}" data-k="attribute" value="${esc(df.attribute ?? '')}" placeholder="${t('attribute')}">` : `<input type="text" data-df="${p}" data-k="path" value="${esc(df.path ?? '')}" placeholder="/path"><input type="text" data-df="${p}" data-k="pick" value="${esc(df.pick ?? '')}" placeholder="json.key">`) : '') + `</div>`;
       }
     }
     h += condEditor(p + '.show_if', t('showIf'));
@@ -90,10 +123,10 @@
   function stepHtml(si) {
     const p = `steps.${si}`, s = M.steps[si];
     return `<div class="step" data-drag="steps" data-i="${si}">
-      <div class="head"><span class="handle" data-handle="1">⠿</span><b>${si + 1}. ${esc(typeof s.title === 'object' ? (s.title.en || s.title.es || '') : s.title || '')}</b>
-      <button class="s" data-act="mv" data-p="steps" data-i="${si}" data-d="-1">↑</button><button class="s" data-act="mv" data-p="steps" data-i="${si}" data-d="1">↓</button><button class="s d" data-act="rm" data-p="steps" data-i="${si}">✕</button></div>
+      <div class="head">${grip}<b>${si + 1}. ${esc((typeof s.title === 'object' ? (s.title?.en || s.title?.es || '') : s.title || '') || s.id)}</b>
+      ${btn('pv-step', `data-i="${si}"`, 'eye', t('pvStep'))}${mvBtns('steps', si)}${rmBtn('steps', si)}</div>
       <div class="row"><label>${t('stepId')}</label>${txt(p + '.id')}</div>
-      <div class="row"><label>${t('title')}</label>${i18n(p + '.title')}</div>
+      <div class="row"><label>${t('title')}</label>${i18n(p + '.title', { ph: t('optional') })}</div>
       <div class="row"><label>${t('desc')}</label>${i18n(p + '.description', { area: true })}</div>
       ${condEditor(p + '.show_if', t('showIf'))}
       ${(s.fields || []).map((_, fi) => fieldHtml(p, fi)).join('')}
@@ -102,33 +135,33 @@
   function kv(obj) { return Object.entries(obj || {}).map(([k, v]) => `${k}: ${v}`).join('\n'); }
   function actHtml(ai) {
     const p = `on_submit.${ai}`, a = M.on_submit[ai], ty = a.type;
-    let h = `<div class="step" data-drag="on_submit" data-i="${ai}"><div class="head"><span class="handle" data-handle="1">⠿</span><b>${esc(a.name || ty)} <small style="color:var(--mut);font-weight:400">· ${ty}</small></b>
-      <button class="s" data-act="mv" data-p="on_submit" data-i="${ai}" data-d="-1">↑</button><button class="s" data-act="mv" data-p="on_submit" data-i="${ai}" data-d="1">↓</button><button class="s d" data-act="rm" data-p="on_submit" data-i="${ai}">✕</button></div>
-      <div class="row"><label>Name</label>${txt(p + '.name')}</div>`;
+    let h = `<div class="step" data-drag="on_submit" data-i="${ai}"><div class="head">${grip}<b>${esc(a.name || ty)} <small style="color:var(--mut);font-weight:400">· ${ty}</small></b>
+      ${mvBtns('on_submit', ai)}${rmBtn('on_submit', ai)}</div>
+      <div class="row"><label>${t('name')}</label>${txt(p + '.name')}</div>`;
     if (ty === 'webhook') {
       h += `<div class="row"><label>${t('conn')}</label><select data-p="${p}.connection"><option value="">—</option>${connsOf('http').map(c => `<option ${a.connection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${sel(p + '.method', ['POST', 'PUT', 'PATCH', 'GET', 'DELETE'])}</div>
         <div class="row"><label>URL</label>${txt(p + '.url', 'https://… or /path')}</div>
-        <div class="row"><label>Headers</label><textarea data-kv="${p}.headers" rows="2" placeholder="Authorization: Bearer …">${esc(kv(a.headers))}</textarea></div>
-        <div class="row"><label>Body</label><textarea data-bodyjson="${p}.body" rows="4" placeholder="(empty = all answers as JSON)  {&quot;days&quot;: &quot;{{ days }}&quot;}">${a.body == null ? '' : esc(typeof a.body === 'string' ? a.body : JSON.stringify(a.body, null, 1))}</textarea></div>
-        <div class="row"><label>Format</label>${sel(p + '.body_format', ['json', 'form', 'raw'])}<label>Retries</label>${num(p + '.retries')}</div>`;
+        <div class="row"><label>${t('headers')}</label><textarea data-kv="${p}.headers" rows="2" placeholder="Authorization: Bearer …">${esc(kv(a.headers))}</textarea></div>
+        <div class="row"><label>${t('body')}</label><textarea data-bodyjson="${p}.body" rows="4" placeholder="${esc(t('emptyJson'))}  {&quot;days&quot;: &quot;{{ days }}&quot;}">${a.body == null ? '' : esc(typeof a.body === 'string' ? a.body : JSON.stringify(a.body, null, 1))}</textarea></div>
+        <div class="row"><label>${t('format')}</label>${sel(p + '.body_format', ['json', 'form', 'raw'])}<label>${t('retries')}</label>${num(p + '.retries')}</div>`;
     } else if (ty === 'homeassistant') {
       const mode = a.script != null ? 'script' : a.service != null ? 'service' : 'event';
       h += `<div class="row"><label>${t('conn')}</label><select data-p="${p}.connection"><option value="">—</option>${connsOf('homeassistant').map(c => `<option ${a.connection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
-        <select data-hamode="${p}">${['script', 'service', 'event'].map(m => `<option ${m === mode ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
-        <div class="row"><label>${mode}</label>${txt(p + '.' + mode, mode === 'script' ? 'script_name' : mode === 'service' ? 'domain.service' : 'event_name')}</div>
-        <div class="row"><label>Data</label><textarea data-bodyjson="${p}.data" rows="3" placeholder='${mode === 'script' ? '(empty = all answers as variables)' : '{"entity_id": "light.x"}'}'>${a.data && Object.keys(a.data).length ? esc(JSON.stringify(a.data, null, 1)) : ''}</textarea></div>`;
+        <select data-hamode="${p}">${['script', 'service', 'event'].map(m => `<option value="${m}" ${m === mode ? 'selected' : ''}>${t('m_' + m)}</option>`).join('')}</select></div>
+        <div class="row"><label>${t('m_' + mode)}</label>${txt(p + '.' + mode, mode === 'script' ? 'script_name' : mode === 'service' ? 'domain.service' : 'event_name')}</div>
+        <div class="row"><label>${t('data')}</label><textarea data-bodyjson="${p}.data" rows="3" placeholder='${mode === 'script' ? esc(t('emptyVars')) : '{"entity_id": "light.x"}'}'>${a.data && Object.keys(a.data).length ? esc(JSON.stringify(a.data, null, 1)) : ''}</textarea></div>`;
     } else if (ty === 'mqtt') {
       h += `<div class="row"><label>${t('conn')}</label><select data-p="${p}.connection"><option value="">—</option>${connsOf('mqtt').map(c => `<option ${a.connection === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-        <div class="row"><label>Topic</label>${txt(p + '.topic', 'home/wizard/{{ wizard.id }}')}</div>
-        <div class="row"><label>Payload</label><textarea data-bodyjson="${p}.payload" rows="3" placeholder="(empty = all answers as JSON)">${a.payload == null ? '' : esc(typeof a.payload === 'string' ? a.payload : JSON.stringify(a.payload, null, 1))}</textarea></div>
-        <div class="row">${chk(p + '.retain', 'retain')}<label>QoS</label>${num(p + '.qos')}</div>`;
+        <div class="row"><label>${t('topic')}</label>${txt(p + '.topic', 'home/wizard/{{ wizard.id }}')}</div>
+        <div class="row"><label>${t('payload')}</label><textarea data-bodyjson="${p}.payload" rows="3" placeholder="${esc(t('emptyJson'))}">${a.payload == null ? '' : esc(typeof a.payload === 'string' ? a.payload : JSON.stringify(a.payload, null, 1))}</textarea></div>
+        <div class="row">${chk(p + '.retain', t('retain'))}<label>QoS</label>${num(p + '.qos')}</div>`;
     } else if (ty === 'command') {
-      h += `${SCHEMA.commands_allowed ? '' : '<div class="warn">⚠ command actions are disabled on this server (WIZARD4ALL_ALLOW_COMMANDS=1)</div>'}
-        <div class="row"><label>argv</label><textarea data-lines="${p}.argv" rows="3" placeholder="one argument per line">${esc((a.argv || []).join('\n'))}</textarea></div>
+      h += `${SCHEMA.commands_allowed ? '' : `<div class="warn">${esc(t('cmdOff'))}</div>`}
+        <div class="row"><label>argv</label><textarea data-lines="${p}.argv" rows="3" placeholder="${esc(t('argLine'))}">${esc((a.argv || []).join('\n'))}</textarea></div>
         <div class="row"><label>stdin</label>${sel(p + '.stdin', ['json', 'none'])}</div>`;
     }
-    h += condEditor(p + '.when', 'when');
-    h += `<div class="row">${chk(p + '.continue_on_error', 'continue on error')}</div></div>`;
+    h += condEditor(p + '.when', t('when'));
+    h += `<div class="row">${chk(p + '.continue_on_error', t('contErr'))}</div></div>`;
     return h;
   }
   function render() {
@@ -144,7 +177,7 @@
         <div class="row"><label>${t('done')}</label>${i18n('done_message')}</div>
         <div class="row"><label>${t('summary')}</label>${i18n('summary', { area: true })}</div>
         <div class="hint2">{{ field_id }} · {{ (now() + timedelta(days=days)).strftime('%d/%m') }} · {{ state('conn','entity') }}</div>
-        <div class="row">${chk('history', 'history', true)}</div></div>
+        <div class="row">${chk('show_title', t('showTitle'), true)}${chk('confirm', t('confirmStep'), true)}${chk('history', t('saveHistory'), true)}</div></div>
       <div class="panel"><h4>${t('steps')}</h4>${(M.steps || []).map((_, i) => stepHtml(i)).join('')}<button class="s p" data-act="step-add">${t('addStep')}</button></div>
       <div class="panel"><h4>${t('dest')}</h4>${(M.on_submit || []).map((_, i) => actHtml(i)).join('')}
         <div class="row">${['webhook', 'homeassistant', 'mqtt', 'command'].map(x => `<button class="s p" data-act="act-add" data-t="${x}">＋ ${x}</button>`).join('')}</div></div>`;
@@ -156,6 +189,7 @@
   function autoType(v) { if (v === 'true') return true; if (v === 'false') return false; if (v !== '' && !isNaN(Number(v)) && /^-?\d+(\.\d+)?$/.test(v)) return Number(v); return v; }
   document.addEventListener('input', e => {
     const x = e.target; if (!M || !x.closest('#tab-b')) return;
+    const lm = /\.(en|es)$/.exec(x.dataset.p || ''); if (lm && $('#plang').value !== lm[1]) $('#plang').value = lm[1];
     if (x.dataset.p) { let v = x.value; if (x.dataset.chk === 't') v = x.checked ? undefined : false; else if (x.dataset.chk) v = x.checked || undefined; else if (x.dataset.num) v = v === '' ? undefined : Number(v); else if (x.dataset.auto) v = v === '' ? undefined : autoType(v); setp(M, x.dataset.p, v); mark(); }
     else if (x.dataset.cond) { condChange(x); }
     else if (x.dataset.df) { const p = x.dataset.df + '.default_from', cur = { ...(getp(M, p) || {}) }; cur[x.dataset.k] = x.value; if (!cur.connection) M_get_parent_del(p); else setp(M, p, clean(cur)); if (x.dataset.k === 'connection') { render(); return; } mark(); }
@@ -181,11 +215,12 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || !M) return;
     const a = b.dataset.act, p = b.dataset.p, i = Number(b.dataset.i);
+    if (a === 'pv-step') { forceSel = String(i); $('#preview').classList.add('open'); schedulePreview(0); return; }
     if (a === 'rm') getp(M, p).splice(i, 1);
     else if (a === 'mv') { const arr = getp(M, p), j = i + Number(b.dataset.d); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
-    else if (a === 'step-add') { const n = (M.steps || []).length + 1; (M.steps = M.steps || []).push({ id: 'step' + n, title: 'Step ' + n, fields: [] }); }
-    else if (a === 'field-add') { const arr = getp(M, p + '.fields') || (setp(M, p + '.fields', []), getp(M, p + '.fields')); let n = allFieldIds().length + 1, id; do { id = 'field' + n++; } while (allFieldIds().includes(id)); arr.push({ id, type: 'text', label: 'Field' }); }
-    else if (a === 'opt-add') { const arr = getp(M, p) || (setp(M, p, []), getp(M, p)); arr.push({ value: 'v' + (arr.length + 1), label: 'Option ' + (arr.length + 1) }); }
+    else if (a === 'step-add') { const n = (M.steps || []).length + 1; (M.steps = M.steps || []).push({ id: 'step' + n, fields: [] }); forceSel = String(n - 1); }
+    else if (a === 'field-add') { const m = /^steps\.(\d+)$/.exec(p); if (m) forceSel = m[1]; const arr = getp(M, p + '.fields') || (setp(M, p + '.fields', []), getp(M, p + '.fields')); let n = allFieldIds().length + 1, id; do { id = 'field' + n++; } while (allFieldIds().includes(id)); arr.push({ id, type: 'text', label: t('fieldWord') }); }
+    else if (a === 'opt-add') { const arr = getp(M, p) || (setp(M, p, []), getp(M, p)); arr.push({ value: 'v' + (arr.length + 1), label: t('optWord') + ' ' + (arr.length + 1) }); }
     else if (a === 'act-add') { const ty = b.dataset.t; (M.on_submit = M.on_submit || []).push(ty === 'webhook' ? { type: ty, url: 'https://example.com/hook' } : ty === 'homeassistant' ? { type: ty, connection: connsOf('homeassistant')[0] || '', script: 'my_script' } : ty === 'mqtt' ? { type: ty, connection: connsOf('mqtt')[0] || '', topic: 'wizard/' + ID } : { type: ty, argv: ['echo', 'hello'] }); }
     else if (a === 'i18n-on') { const v = getp(M, p); setp(M, p, { en: v || '', es: v || '' }); }
     else if (a === 'i18n-off') { const v = getp(M, p); setp(M, p, v.en || v.es || ''); }
@@ -202,21 +237,55 @@
   document.addEventListener('dragend', () => { if (dragSrc) dragSrc.draggable = false; dragSrc = null; $$('.dragover').forEach(x => x.classList.remove('dragover')); });
 
   // ---------------------------------------------------------------- preview
-  let pt = null;
+  // The preview shows ONE screen at a time (the step being edited, the summary, or the whole flow) so there is
+  // no need to click through earlier steps. It follows whatever part of the builder has the focus.
+  let pt = null, pseq = 0, forceSel = null, pvTypes = {}, pvMode = '';
   function mark() { dirty = true; schedulePreview(); }
-  function schedulePreview() { clearTimeout(pt); pt = setTimeout(renderPreview, 350); }
+  function schedulePreview(ms = 350) { clearTimeout(pt); pt = setTimeout(renderPreview, ms); }
+  function fillPSel() {
+    const s = $('#pstep'), lg = $('#plang').value;
+    const nm = x => (x && typeof x === 'object') ? (x[lg] || x.en || x.es || '') : (x || '');
+    const html = (M.steps || []).map((st, i) => `<option value="${i}">${i + 1}. ${esc(nm(st.title) || st.id || '')}</option>`).join('')
+      + `<option value="__summary">${esc(t('pvSummary'))}</option><option value="__full">${esc(t('pvFull'))}</option>`;
+    const cur = forceSel ?? s.value; forceSel = null;
+    if (s.dataset.sig !== html) { s.innerHTML = html; s.dataset.sig = html; }
+    const ok = [...s.options].map(o => o.value);
+    s.value = ok.includes(cur) ? cur : ok[0];
+  }
+  function followTo(v) { const s = $('#pstep'); if (!M || s.value === '__full' || s.value === v) return; forceSel = v; schedulePreview(0); }
+  document.addEventListener('focusin', e => {
+    const x = e.target; if (!M || !x.closest || !x.closest('#tab-b')) return;
+    const st = x.closest('[data-drag="steps"]');
+    if (st) followTo(st.dataset.i); else if (/^(summary|submit_label|done_message)(\.|$)/.test(x.dataset?.p || '')) followTo('__summary');
+  });
   async function renderPreview() {
-    if (!M) return; const plang = $('#plang').value, box = $('#pv');
+    if (!M) return; const plang = $('#plang').value, box = $('#pv'), seq = ++pseq;
+    fillPSel();
+    const sel = $('#pstep').value, full = sel === '__full', summ = sel === '__summary', mode = full ? 'full' : summ ? 'summary' : 'step';
+    $('#pallw').style.display = mode === 'step' ? '' : 'none';
     try {
       const view = await post('admin/preview-model?lang=' + plang, { model: M, id: ID });
-      showErrors(null);
-      const keep = pv ? { startStep: pv.getStep(), answers: pv.getAnswers() } : {};
-      pv = Wizard4All.mount(box, view, { lang: plang, dryRun: true, ...keep,
+      if (seq !== pseq) return;                       // a newer edit already asked for a newer preview
+      showErrors(null); box.classList.remove('stale');
+      // keep only what the person typed in the preview; defaults always come fresh from the model
+      const types = {}; view.steps.forEach(st => st.fields.forEach(f => types[f.id] = f.type));
+      const keep = {}, old = pv ? pv.getAnswers(true) : {};
+      for (const k in old) if (types[k] && types[k] === pvTypes[k]) keep[k] = old[k];
+      pvTypes = types;
+      const startStep = mode === 'summary' ? 'summary' : (mode === 'full' && pv && pvMode === 'full') ? pv.getStep() : 0;
+      const only = mode === 'step' ? (M.steps[Number(sel)] || {}).id : undefined, top = $('#preview').scrollTop;
+      pv = Wizard4All.mount(box, view, { lang: plang, dryRun: true, answers: keep, startStep, only, showAll: mode === 'step' && $('#pall').checked,
         preview: async a => (await post('admin/preview-model?lang=' + plang, { model: M, id: ID, answers: a })).summary,
         submit: async a => post('admin/dry-run?lang=' + plang, { model: M, id: ID, answers: a }) });
-      $('#pnote').textContent = 'Dry-run: "Confirm" shows what would be sent, without sending.';
-    } catch (e) { if (e.errors) showErrors(e.errors); }
+      pvMode = mode; $('#preview').scrollTop = top;
+      $('#pnote').textContent = t('dryNote');
+    } catch (e) { if (seq !== pseq) return; if (e.errors) { showErrors(e.errors); box.classList.add('stale'); } else console.error(e); }
   }
+  $('#pstep').onchange = () => schedulePreview(0);
+  $('#pall').onchange = () => schedulePreview(0);
+  $('#pfab').onclick = () => $('#preview').classList.toggle('open');
+  $('#pclose').onclick = () => $('#preview').classList.remove('open');
+  function uiTexts() { $$('[data-t]').forEach(x => x.textContent = t(x.dataset.t)); $$('[data-tt]').forEach(x => { x.title = t(x.dataset.tt); x.setAttribute('aria-label', t(x.dataset.tt)); }); $('#ptitle').textContent = t('preview'); $('#pallt').textContent = t('ignoreCond'); $('#savet').textContent = t('save'); $('#pfabt').textContent = t('previewBtn'); $('#del').title = t('delWiz'); $('#del').setAttribute('aria-label', t('delWiz')); if (M) { $('#pstep').dataset.sig = ''; } }
 
   // ---------------------------------------------------------------- load / save
   async function loadList(select) {
@@ -225,7 +294,7 @@
     if (select) $('#sel').value = select;
   }
   async function open(id) {
-    if (dirty && !confirm('Discard unsaved changes?')) { $('#sel').value = ID; return; }
+    if (dirty && !confirm(t('discard'))) { $('#sel').value = ID; return; }
     pv = null; ID = id;
     if (!id) { M = null; render(); return; }
     try { const r = await api('admin/wizards/' + id); M = r.model; $('#ytext').value = r.yaml; }
@@ -240,20 +309,21 @@
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
   $('#sel').onchange = () => open($('#sel').value);
   $('#new').onclick = async () => {
-    const id = (prompt('ID (lowercase letters, digits, - _):') || '').trim(); if (!id) return;
-    const model = { title: id, emoji: '🧙', steps: [{ id: 'step1', title: 'Step 1', fields: [{ id: 'name', type: 'text', label: 'Name', required: true }] }], on_submit: [] };
+    const id = (prompt(t('newId')) || '').trim(); if (!id) return;
+    const model = { title: id, emoji: '🧙', steps: [{ id: 'step1', title: t('stepWord') + ' 1', fields: [{ id: 'name', type: 'text', label: t('nameWord'), required: true }] }], on_submit: [] };
     try { await api('admin/wizards/' + id, { method: 'PUT', body: JSON.stringify({ model }) }); dirty = false; await loadList(id); open(id); } catch (e) { showErrors(e.errors); }
   };
-  $('#del').onclick = async () => { if (!ID || !confirm('Delete ' + ID + '?')) return; await api('admin/wizards/' + ID, { method: 'DELETE' }); dirty = false; await loadList(); open($('#sel').value); };
+  $('#del').onclick = async () => { if (!ID || !confirm(t('delQ') + ' ' + ID + '?')) return; await api('admin/wizards/' + ID, { method: 'DELETE' }); dirty = false; await loadList(); open($('#sel').value); };
   $$('.tabs button').forEach(b => b.onclick = async () => {
     $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     for (const k of ['b', 'y', 'h']) $('#tab-' + k).style.display = k === b.dataset.tab ? '' : 'none';
     if (b.dataset.tab === 'y' && M) { try { $('#ytext').value = (await post('admin/validate', { model: M })).yaml; $('#ymsg').textContent = ''; } catch (e) { showErrors(e.errors); } }
-    if (b.dataset.tab === 'h') { const h = await api('admin/history'); $('#tab-h').innerHTML = `<div class="panel"><h4>History</h4>` + (h.map(x => `<div class="field"><b>${esc(x.wizard)}</b> <small>${new Date(x.ts * 1000).toLocaleString()} ${x.ok ? '✅' : '⚠️'}</small><pre class="plan">${esc(JSON.stringify(x.answers))}</pre></div>`).join('') || '<div class="hint2">—</div>') + '</div>'; }
+    if (b.dataset.tab === 'h') $('#tab-h').innerHTML = `<iframe src="history${ID ? '?wizard=' + encodeURIComponent(ID) : ''}" style="width:100%;height:calc(100vh - 90px);border:0;border-radius:16px;background:var(--bg)"></iframe>`;
   });
   $('#yapply').onclick = async () => { try { const r = await post('admin/validate', { yaml: $('#ytext').value }); M = r.model; showErrors(null); mark(); render(); $('#ymsg').textContent = '✓ OK'; } catch (e) { showErrors(e.errors); } };
   $('#ysave').onclick = async () => { try { const r = await api('admin/wizards/' + ID, { method: 'PUT', body: JSON.stringify({ yaml: $('#ytext').value }) }); M = r.model; dirty = false; showErrors(null); toast('✓ ' + t('saved')); render(); } catch (e) { showErrors(e.errors); } };
-  $('#uilang').value = lang; $('#uilang').onchange = () => { lang = $('#uilang').value; localStorage.setItem('wz_uilang', lang); $('#plang').value = lang; render(); };
+  $('#uilang').value = lang; $('#uilang').onchange = () => { lang = $('#uilang').value; localStorage.setItem('wz_uilang', lang); $('#plang').value = lang; uiTexts(); render(); };
+  uiTexts();
   $('#plang').value = lang; $('#plang').onchange = () => { pv = null; renderPreview(); };
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   (async () => {

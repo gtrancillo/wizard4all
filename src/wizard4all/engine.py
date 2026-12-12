@@ -40,7 +40,7 @@ def coerce(f: Field_, raw: Any) -> Any:
         if isinstance(raw, str):
             return raw.lower() in ("1", "true", "on", "yes")
         return bool(raw)
-    if t in ("select", "chips"):
+    if t in ("select", "chips", "buttons"):
         return _option_value(f, raw)
     if t == "multichips":
         if not isinstance(raw, list):
@@ -115,7 +115,7 @@ def _default_for(f: Field_, ctx_fn, fetch_default) -> Any:
             return _num(dv)
         if f.type == "toggle":
             return dv if isinstance(dv, bool) else str(dv).lower() in ("1", "true", "on", "yes")
-        if f.type in ("select", "chips"):
+        if f.type in ("select", "chips", "buttons"):
             return _option_value(f, dv)
     except (ValueError, TypeError):
         return None
@@ -140,7 +140,7 @@ def runner_view(w: Wizard, wid: str, lang: str, tz: Optional[str], state_fn, fet
         fields = []
         for f in s.fields:
             fields.append({
-                "id": f.id, "type": f.type, "label": text(f.label) or f.id, "hint": text(f.hint),
+                "id": f.id, "type": f.type, "label": text(f.label) or ("" if f.type == "buttons" else f.id), "hint": text(f.hint),
                 "placeholder": text(f.placeholder), "text": text(f.text), "required": f.required,
                 "default": _default_for(f, ctx_fn, fetch_default), "min": f.min, "max": f.max,
                 "step": f.step, "unit": text(f.unit), "pattern": f.pattern, "rows": f.rows,
@@ -150,7 +150,7 @@ def runner_view(w: Wizard, wid: str, lang: str, tz: Optional[str], state_fn, fet
         steps.append({"id": s.id, "title": text(s.title), "description": text(s.description),
                       "show_if": s.show_if, "fields": fields})
     return {
-        "id": wid, "title": text(w.title), "emoji": w.emoji, "accent": w.accent,
+        "id": wid, "title": text(w.title), "show_title": w.show_title, "confirm": w.confirm, "emoji": w.emoji, "accent": w.accent,
         "description": text(w.description), "submit_label": text(w.submit_label),
         "done_message": text(w.done_message), "has_summary": bool(w.summary), "steps": steps,
     }

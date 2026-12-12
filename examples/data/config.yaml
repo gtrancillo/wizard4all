@@ -1,12 +1,12 @@
 # Connections are defined once here; wizards refer to them by name.
 # ${VAR} and ${VAR:-default} are read from environment variables, so secrets never live in a file.
-# The three example wizards work without any connection. Uncomment what you need.
+# The example wizards work without any connection. Uncomment what you need.
 timezone: UTC
 connections: {}
 #  ha:
 #    type: homeassistant
-#    url: ${HA_URL:-http://homeassistant.local:8123}
-#    token: ${HA_TOKEN}
+#    url: ${HA_URL:-http://192.168.1.10:8123}     # HA as seen from the server (IP; .local rarely resolves in Docker)
+#    token: ${HA_TOKEN}                          # long-lived token of a non-admin user
 #  api:
 #    type: http
 #    base_url: https://example.com/api

@@ -1,0 +1,26 @@
+# Troubleshooting
+
+🇪🇸 [Leer en español](es/troubleshooting.md)
+
+Start with the **call history** (`/history`): every submit shows what was sent to each destination and what it
+answered, and *Test connections* checks every connection. See [editor and history](editor-and-history.md#call-history).
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| A value shows `?` or a default is empty | The server could not read it from HA | History → *Page load (read failed)* shows the URL and error. Then *Test connections* |
+| *Test connections*: `ConnectError` / `Name or service not known` | `url` of the connection is not reachable **from the Wizard4All container** | Use HA's IP (`http://192.168.x.x:8123`); `homeassistant.local` rarely resolves inside Docker |
+| *Test connections*: `HTTP 401` | Wrong or empty token | Check `HA_TOKEN` is set for the server (an empty `${HA_TOKEN}` gives an empty token) |
+| Submit fails with `HTTP 400` from `script/turn_on` | The script does not exist, or rejects a variable | Create/rename the script; compare the *Sent* body with the script's `fields` |
+| Submit fails with `HTTP 403`/`401` on `/api/events/…` | Events need an admin token | Use `script:` / `service:` or an HA webhook trigger |
+| ✅ on the phone but nothing happens in HA | `script.turn_on` only starts the script | Open the script's trace in HA (*Settings → Automations & scenes → Scripts → ⋮ → Traces*) |
+| "HTTP 502 … non-JSON answer (proxy/ingress?)" on the wizard screen | Something between the browser and the server answered instead of Wizard4All (proxy timeout, server down, wrong panel URL) | Check the server runs (`/healthz`) and the ingress panel URL; the text after the colon is what the proxy said |
+| The ingress panel is blank / 502 | hass_ingress cannot reach the server | The panel URL is the server as **HA** reaches it; try `curl http://<server>:8099/healthz` from the HA host |
+| The notification opens the browser login instead of the app | The link is absolute to another host, or the app is not the HA app | Use the relative link from `wizard4all.get_url` (no `absolute`) with the HA app |
+| A button field looks like a text box | An outdated page cached by the browser (pre-0.2 servers) | Update the server; pages now load their scripts with a content hash |
+| "field id '…' is reserved" | A field is called `answers`, `now`, `timedelta`, `state` or `wizard` | Rename the field |
+| The editor asks for a token | `WIZARD4ALL_ADMIN_TOKEN` is set | Enter it (kept for the browser session) |
+| `command actions are disabled` | Commands are off by default | Start the server with `WIZARD4ALL_ALLOW_COMMANDS=1` if you really need them |
+
+Server logs: `docker logs wizard4all` (or the terminal running `wizard4all serve`). Still stuck? Open an
+[issue](https://github.com/gtrancillo/wizard4all/issues) with the entry copied from the history (*Copy JSON*; it has
+no tokens, but check it for personal data first).

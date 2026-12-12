@@ -200,7 +200,7 @@ def test_static_js_is_syntactically_valid():
     static = pathlib.Path("src/wizard4all/static")
     assert "g.Wizard4All = " in (static / "runner.js").read_text(encoding="utf-8")
     if shutil.which("node"):
-        for f in ("runner.js", "editor.js"):
+        for f in ("runner.js", "editor.js", "history.js"):
             subprocess.run(["node", "--check", str(static / f)], check=True)
         html = (static / "index.html").read_text(encoding="utf-8")
         script = re.findall(r"<script>(.*?)</script>", html, re.S)[-1]
@@ -215,3 +215,129 @@ def test_seed_examples_into_empty_data_dir(tmp_path, monkeypatch):
     (tmp_path / "fresh" / "wizards" / "hello.yaml").unlink()
     c2 = TestClient(create_app(str(tmp_path / "fresh")))      # not empty -> no reseeding
     assert "hello" not in {w["id"] for w in c2.get("/api/wizards").json()}
+
+
+def test_show_title_flag_reaches_the_view():
+    from wizard4all.models import Wizard
+    from wizard4all.engine import runner_view
+    base = {"title": "T", "steps": [{"id": "s", "title": "S", "fields": [{"id": "a", "type": "text", "label": "A"}]}]}
+    v = lambda m: runner_view(Wizard.model_validate(m), "x", "en", None, lambda *a: None, lambda *a: None)
+    assert v(base)["show_title"] is True
+    assert v({**base, "show_title": False})["show_title"] is False
+
+
+def test_step_title_is_optional():
+    from wizard4all.models import Wizard
+    from wizard4all.engine import runner_view
+    m = Wizard.model_validate({"title": "T", "steps": [{"id": "s", "fields": [{"id": "a", "type": "text", "label": "A"}]}]})
+    assert runner_view(m, "x", "en", None, lambda *a: None, lambda *a: None)["steps"][0]["title"] in ("", None)
+
+
+def test_buttons_field_and_optional_confirm(tmp_path):
+    d = {"title": "T", "confirm": False, "summary": "snooze {{ snooze }}", "history": False, "steps": [
+        {"id": "a", "fields": [{"id": "snooze", "type": "buttons", "options": [0, 15, "other"]}]},
+        {"id": "b", "show_if": {"field": "snooze", "equals": "other"},
+         "fields": [{"id": "minutes", "type": "number", "min": 1, "required": True}]}]}
+    w = Wizard.model_validate(d)
+    assert clean_answers(w, {"snooze": "15", "minutes": 9}) == {"snooze": 15}      # options keep their type
+    assert clean_answers(w, {"snooze": "other", "minutes": "9"}) == {"snooze": "other", "minutes": 9}
+    with pytest.raises(AnswerError):
+        clean_answers(w, {"snooze": "7"})
+    with pytest.raises(ValueError):
+        Wizard.model_validate({"title": "T", "steps": [{"id": "a", "fields": [{"id": "x", "type": "buttons"}]}]})
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "wizards" / "snooze.yaml").write_text(yaml.safe_dump(d))
+    c = TestClient(create_app(str(tmp_path)))
+    assert c.get("/api/wizards/snooze").json()["confirm"] is False
+    r = c.post("/api/wizards/snooze/submit", json={"answers": {"snooze": 15}}).json()
+    assert r["ok"] and r["summary"] == "snooze 15"          # summary moves to the final screen
+    d["confirm"] = True
+    (tmp_path / "wizards" / "snooze.yaml").write_text(yaml.safe_dump(d))
+    assert "summary" not in c.post("/api/wizards/snooze/submit", json={"answers": {"snooze": 15}}).json()
+
+
+def test_pages_link_versioned_assets_and_buttons_have_no_fallback_label(tmp_path):
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "wizards" / "b.yaml").write_text(yaml.safe_dump({"title": "T", "steps": [{"id": "a", "fields": [
+        {"id": "ok", "type": "buttons", "options": ["yes"]}, {"id": "n", "type": "text"}]}]}))
+    c = TestClient(create_app(str(tmp_path)))
+    for url in ("/", "/editor"):
+        r = c.get(url)
+        assert "static/runner.js?v=" in r.text and r.headers["cache-control"] == "no-cache"
+    assert c.get("/static/runner.js").headers["cache-control"] == "no-cache"
+    f = {x["id"]: x for x in c.get("/api/wizards/b").json()["steps"][0]["fields"]}
+    assert f["ok"]["label"] == "" and f["n"]["label"] == "n"
+
+
+def test_history_logs_exchanges_and_never_answers_5xx(tmp_path, monkeypatch):
+    """A failing destination is answered as JSON 200 (proxies may swap 5xx bodies for HTML) and the history keeps
+    what was sent and why it failed, with the token masked; the history API filters and returns one entry."""
+    monkeypatch.setenv("T_TOK", "supersecret")
+    d = tmp_path / "d"
+    (d / "wizards").mkdir(parents=True)
+    (d / "config.yaml").write_text(yaml.safe_dump({"connections": {
+        "ha": {"type": "homeassistant", "url": "http://127.0.0.1:9", "token": "${T_TOK}"}}}))
+    (d / "wizards" / "bat.yaml").write_text(yaml.safe_dump({"title": "B", "confirm": False,
+        "steps": [{"id": "a", "fields": [
+            {"id": "pct", "type": "info", "text": "{{ state('ha', 'sensor.x') }}"},
+            {"id": "r", "type": "buttons", "default": "ok", "options": ["ok"]}]}],
+        "on_submit": [{"type": "homeassistant", "connection": "ha", "script": "w4a_bat"}]}))
+    (d / "wizards" / "hi.yaml").write_text(yaml.safe_dump({"title": "H", "steps": [{"id": "a", "fields": [{"id": "x", "type": "text"}]}]}))
+    c = TestClient(create_app(str(d)))
+    assert c.get("/api/wizards/bat").status_code == 200                      # read fails → a "load" entry
+    r = c.post("/api/wizards/bat/submit", json={"answers": {"r": "ok"}})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
+    body = r.json()
+    assert body["ok"] is False and "cannot reach Home Assistant" in body["results"][0]["error"] and "trace" not in body["results"][0]
+    assert c.post("/api/wizards/hi/submit", json={"answers": {"x": "y"}}).json()["ok"]
+    bad = c.post("/api/wizards/hi/submit", content=b"not json", headers={"Content-Type": "application/json"})
+    assert bad.status_code == 400 and "detail" in bad.json()
+
+    raw = (d / "history.jsonl").read_text()
+    assert "supersecret" not in raw and "Bearer ***" in raw
+    h = c.get("/api/admin/history").json()
+    assert h["total"] == 3 and h["wizards"] == ["bat", "hi"] and h["items"][0]["wizard"] == "hi"
+    assert c.get("/api/admin/history?order=asc").json()["items"][0]["kind"] == "load"
+    errs = c.get("/api/admin/history?result=error&wizard=bat&kind=submit").json()
+    assert errs["total"] == 1 and "cannot reach" in errs["items"][0]["info"]
+    assert c.get("/api/admin/history?q=w4a_bat").json()["total"] == 1
+    assert c.get("/api/admin/history?since=9999999999").json()["total"] == 0
+    e = c.get("/api/admin/history/" + body["log_id"]).json()
+    req = e["results"][0]["trace"]["request"]
+    assert req["url"].endswith("/api/services/script/turn_on") and req["body"]["entity_id"] == "script.w4a_bat"
+    assert req["body"]["variables"] == {"r": "ok"}
+    assert c.get("/api/admin/history/nope").status_code == 404
+    t = c.post("/api/admin/test-connections").json()
+    assert t["ok"] is False and t["checks"][0]["connection"] == "ha" and t["checks"][0]["error"]
+    assert "history.js?v=" in c.get("/history").text
+
+
+def test_conditions_python_and_js_agree(tmp_path):
+    """conditions.py and runner.js cond() must give the same answer for the same input (CLAUDE.md invariant)."""
+    import pathlib, shutil, subprocess
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    values = [None, "", "a", "true", "True", "false", True, False, 0, 1, 2, 2.0, 2.5, "2", "2.0", [], [1], "x y"]
+    conds = []
+    for v in values:
+        for op in ("equals", "not_equals", "gt", "lt", "truthy"):
+            conds.append({"field": "f", op: v})
+        conds.append({"field": "f", "in": [v, "zz"]})
+        conds.append({"field": "f", "not_in": [v]})
+    cases = [{"c": c, "a": {"f": v}} for c in conds for v in values] + [{"c": {"field": "missing", "equals": None}, "a": {}}]
+    py = [evaluate(x["c"], x["a"]) for x in cases]
+    runner = pathlib.Path("src/wizard4all/static/runner.js").read_text(encoding="utf-8")
+    js = (tmp_path / "c.js")
+    js.write_text("const g = {}; (function(){" + runner.split("(function (g) {", 1)[1].rsplit("})(", 1)[0] +
+                  "})(); const cases = " + json.dumps(cases) + "; console.log(JSON.stringify(cases.map(x => g.Wizard4All.cond(x.c, x.a))));",
+                  encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(js)], capture_output=True, text=True, check=True).stdout)
+    diff = [(cases[i], py[i], out[i]) for i in range(len(cases)) if py[i] != out[i]]
+    assert not diff, diff[:5]
+
+
+def test_reserved_field_ids_and_lang_is_sanitized(tmp_path):
+    with pytest.raises(Exception, match="reserved"):
+        Wizard.model_validate({"title": "T", "steps": [{"id": "a", "fields": [{"id": "state", "type": "text"}]}]})
+    html = TestClient(create_app(str(tmp_path))).get("/").text
+    assert "pickLang" in html and "qs.get('lang') ||" not in html

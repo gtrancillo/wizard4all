@@ -28,8 +28,12 @@ def plan(a, ctx, answers, conns):
             "body": body, "verify": verify}
 
 
-async def execute(a, p, conns):
+async def execute(a, p, conns, trace):
+    from . import http_response, mask_headers
     kw = {"headers": p["headers"]}
+    trace["request"] = {"method": p["method"], "url": p["url"], "headers": mask_headers(p["headers"]),
+                        "body_format": p["body_format"], "body": p["body"] if p["method"] != "GET" else None}
+    trace["attempts"] = []
     if p["method"] != "GET":
         if p["body_format"] == "json":
             kw["json"] = p["body"]
@@ -42,11 +46,15 @@ async def execute(a, p, conns):
         for attempt in range(a.retries + 1):
             try:
                 r = await c.request(p["method"], p["url"], **kw)
+                trace["response"] = http_response(r)
                 ok = (r.status_code in a.expect_status) if a.expect_status else r.is_success
+                trace["attempts"].append(f"HTTP {r.status_code}")
                 if ok:
                     return f"HTTP {r.status_code}"
                 last = f"HTTP {r.status_code}: {r.text[:120]}"
             except httpx.HTTPError as e:
-                last = str(e)
-            await asyncio.sleep(min(2 ** attempt, 5))
+                last = f"{type(e).__name__}: {e}"
+                trace["attempts"].append(last)
+            if attempt < a.retries:
+                await asyncio.sleep(min(2 ** attempt, 5))
     raise RuntimeError(last or "request failed")
