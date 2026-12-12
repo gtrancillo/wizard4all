@@ -254,3 +254,16 @@ def test_buttons_field_and_optional_confirm(tmp_path):
     d["confirm"] = True
     (tmp_path / "wizards" / "snooze.yaml").write_text(yaml.safe_dump(d))
     assert "summary" not in c.post("/api/wizards/snooze/submit", json={"answers": {"snooze": 15}}).json()
+
+
+def test_pages_link_versioned_assets_and_buttons_have_no_fallback_label(tmp_path):
+    (tmp_path / "wizards").mkdir()
+    (tmp_path / "wizards" / "b.yaml").write_text(yaml.safe_dump({"title": "T", "steps": [{"id": "a", "fields": [
+        {"id": "ok", "type": "buttons", "options": ["yes"]}, {"id": "n", "type": "text"}]}]}))
+    c = TestClient(create_app(str(tmp_path)))
+    for url in ("/", "/editor"):
+        r = c.get(url)
+        assert "static/runner.js?v=" in r.text and r.headers["cache-control"] == "no-cache"
+    assert c.get("/static/runner.js").headers["cache-control"] == "no-cache"
+    f = {x["id"]: x for x in c.get("/api/wizards/b").json()["steps"][0]["fields"]}
+    assert f["ok"]["label"] == "" and f["n"]["label"] == "n"

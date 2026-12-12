@@ -42,14 +42,18 @@ steps:
         show_if: {...}
 ```
 `buttons`: one big button per option; a tap picks it **and** moves on (next step, summary, or submit on the last
-screen with `confirm: false`). The first option is the highlighted one. A step with a `buttons` field has no Next
-button. Typical one-tap reply, with "Other…" opening a second screen:
+screen with `confirm: false`). A step with a `buttons` field has no Next button; a tap on one `buttons` field clears
+the other `buttons` fields of that step, so several groups can share a step (a main action + "snooze for…"). A
+`buttons` field with a single option is drawn as the highlighted main action; without `label` no title is shown.
+The button of the screen that sends reads "Confirm" on the summary, otherwise "Send" (or `submit_label`).
+Typical one-tap reply, with "Other…" opening a second screen:
 ```yaml
 confirm: false
 steps:
   - id: reply
     fields:
-      - {id: snooze, type: buttons, options: [{value: 0, label: "OK"}, {value: 15, label: "15 min"}, {value: 60, label: "1 h"}, {value: other, label: "Other…"}]}
+      - {id: ack, type: buttons, options: [{value: ok, label: "OK"}]}          # main action
+      - {id: snooze, type: buttons, label: "Snooze for…", options: [{value: 15, label: "15 min"}, {value: 60, label: "1 h"}, {value: other, label: "Other…"}]}
   - id: custom
     show_if: {field: snooze, equals: other}
     fields: [{id: minutes, type: number, min: 1, required: true}]

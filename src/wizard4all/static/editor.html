@@ -55,24 +55,24 @@ button.s,a.s{display:inline-flex;align-items:center;justify-content:center;gap:6
 <div id="top">
   <h3>🧙 Wizard4All</h3>
   <select id="sel" style="width:200px"></select>
-  <button class="s" id="new">＋ New</button>
+  <button class="s" id="new" data-t="newBtn">＋ New</button>
   <button class="s d" id="del" title="Delete wizard" aria-label="Delete wizard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></button>
   <span style="flex:1"></span>
   <select id="uilang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select>
-  <a class="s" style="text-decoration:none;color:var(--txt);padding:7px 11px" href="./" id="home" title="Open" aria-label="Open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></a>
+  <a class="s" style="text-decoration:none;color:var(--txt);padding:7px 11px" href="./" id="home" data-tt="open" title="Open" aria-label="Open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></a>
   <button class="s g" id="save"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg> <span id="savet">Save</span></button>
 </div>
 <div id="layout">
   <div>
     <div id="errs"></div>
-    <div class="tabs"><button class="s on" data-tab="b">Builder</button><button class="s" data-tab="y">YAML</button><button class="s" data-tab="h">History</button></div>
+    <div class="tabs"><button class="s on" data-tab="b" data-t="tabBuilder">Builder</button><button class="s" data-tab="y" data-t="tabYaml">YAML</button><button class="s" data-tab="h" data-t="tabHistory">History</button></div>
     <div id="tab-b"></div>
     <div id="tab-y" style="display:none"><div class="panel"><div class="hint2" id="ymsg"></div><textarea id="ytext" rows="34" spellcheck="false"></textarea>
-      <div class="row"><button class="s p" id="yapply">Apply to builder</button><button class="s g" id="ysave">Save YAML as is</button></div></div></div>
+      <div class="row"><button class="s p" id="yapply" data-t="yApply">Apply to builder</button><button class="s g" id="ysave" data-t="ySave">Save YAML as is</button></div></div></div>
     <div id="tab-h" style="display:none"></div>
   </div>
-  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span style="display:flex;gap:6px;align-items:center"><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select><button class="s" id="pclose" title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></h4>
-    <select id="pstep" aria-label="Screen to preview"></select>
+  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span style="display:flex;gap:6px;align-items:center"><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select><button class="s" id="pclose" data-tt="close" title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></h4>
+    <select id="pstep" data-tt="screen" aria-label="Screen to preview"></select>
     <label class="chk" id="pallw"><input type="checkbox" id="pall" checked> <span id="pallt">Ignore conditions</span></label>
     <div id="perrs"></div>
     <div id="pv"></div><div class="hint2" id="pnote"></div></div></div>

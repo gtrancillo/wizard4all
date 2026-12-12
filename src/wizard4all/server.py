@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import pathlib
@@ -5,7 +6,7 @@ import time
 from typing import Any, Optional
 import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -229,16 +230,32 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return [json.loads(x) for x in reversed(lines)]
 
     # ------------------------------------------------------------------ static
+    # Browsers must never run an old runner.js/editor.js against a newer server (an unknown field type would
+    # silently render as a text box): pages link the assets with ?v=<content hash> and /static is revalidated.
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.middleware("http")
+    async def no_stale_assets(request: Request, call_next):
+        resp = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    def page(name: str) -> HTMLResponse:
+        html = (STATIC / name).read_text(encoding="utf-8")
+        for asset in ("style.css", "runner.js", "editor.js"):
+            v = hashlib.sha1((STATIC / asset).read_bytes()).hexdigest()[:10]
+            html = html.replace(f'static/{asset}"', f'static/{asset}?v={v}"')
+        return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/")
     async def index():
-        return FileResponse(STATIC / "index.html")
+        return page("index.html")
 
     @app.get("/editor")
     async def editor_page():
         if not editor_on:
             raise HTTPException(404, "editor disabled")
-        return FileResponse(STATIC / "editor.html")
+        return page("editor.html")
 
     return app

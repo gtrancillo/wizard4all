@@ -140,7 +140,7 @@ def runner_view(w: Wizard, wid: str, lang: str, tz: Optional[str], state_fn, fet
         fields = []
         for f in s.fields:
             fields.append({
-                "id": f.id, "type": f.type, "label": text(f.label) or f.id, "hint": text(f.hint),
+                "id": f.id, "type": f.type, "label": text(f.label) or ("" if f.type == "buttons" else f.id), "hint": text(f.hint),
                 "placeholder": text(f.placeholder), "text": text(f.text), "required": f.required,
                 "default": _default_for(f, ctx_fn, fetch_default), "min": f.min, "max": f.max,
                 "step": f.step, "unit": text(f.unit), "pattern": f.pattern, "rows": f.rows,

@@ -8,11 +8,11 @@
     en: { next: 'Next →', back: '← Back', step: (a, b) => `Step ${a} of ${b}`, summary: 'Summary', review: 'Review and confirm.',
       sending: 'Sending…', required: 'Required', done: 'Done', close: 'You can close this screen.', again: 'Start over', home: 'Home',
       failed: 'Some destinations failed', calc: 'Calculating…', yes: 'Yes', no: 'No', min: 'Minimum', max: 'Maximum', invalid: 'Invalid value',
-      confirm: 'Confirm' },
+      confirm: 'Confirm', send: 'Send' },
     es: { next: 'Siguiente →', back: '← Atrás', step: (a, b) => `Paso ${a} de ${b}`, summary: 'Resumen', review: 'Revisá y confirmá.',
       sending: 'Enviando…', required: 'Obligatorio', done: 'Listo', close: 'Ya podés cerrar esta pantalla.', again: 'Empezar de nuevo', home: 'Inicio',
       failed: 'Algunos destinos fallaron', calc: 'Calculando…', yes: 'Sí', no: 'No', min: 'Mínimo', max: 'Máximo', invalid: 'Valor inválido',
-      confirm: 'Confirmar' },
+      confirm: 'Confirmar', send: 'Enviar' },
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -81,6 +81,8 @@
       else if (f.type === 'buttons') x.onclick = e => {
         const c = e.target.closest('.opt'); if (!c || busy) return;
         x.querySelectorAll('.opt').forEach(n => n.classList.remove('on')); c.classList.add('on');
+        const s = steps()[idx];
+        if (s) for (const g of fieldsOf(s)) if (g.type === 'buttons' && g.id !== f.id) A[g.id] = null;
         set(f.options.find(o => String(o.value) === c.dataset.v).value);
         if (!only) advance(c);                                   // one tap = pick + next (or submit)
       };
@@ -122,9 +124,13 @@
 
     async function render() {
       const vs = steps(), onSummary = confirmStep && idx >= vs.length; let body = '';
-      const submitsHere = !onSummary && !only && idx >= lastIdx();
-      const tapStep = !onSummary && !only && fieldsOf(vs[idx]).some(f => f.type === 'buttons');   // buttons are the action
-      const mainBtn = onSummary || submitsHere ? `<button class="btn-ok" id="ok">${esc(view.submit_label || t.confirm)}</button>` : `<button class="btn-next" id="next">${t.next}</button>`;
+      // the screen that sends says so: summary → "Confirm", last step without summary → "Send" (or submit_label)
+      const lastHere = !onSummary && !confirmStep && (only ? only === view.steps[view.steps.length - 1] : idx >= lastIdx());
+      const submitsHere = lastHere && !only;
+      const tapStep = !onSummary && fieldsOf(vs[idx]).some(f => f.type === 'buttons');   // buttons are the action
+      const sendLabel = esc(view.submit_label || (onSummary ? t.confirm : t.send));
+      const mainBtn = onSummary || submitsHere ? `<button class="btn-ok" id="ok">${sendLabel}</button>`
+        : `<button class="btn-next" id="next">${lastHere ? sendLabel : t.next}</button>`;
       shown = onSummary ? '' : fieldsOf(vs[idx]).map(f => f.id).join();
       if (!onSummary) { const s = vs[idx]; body = `${s.title ? `<h2>${esc(s.title)}</h2>` : ''}${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
       else body = `<h2>${t.summary}</h2><p class="d">${t.review}</p><div class="sum" id="sum">${t.calc}</div><div id="res"></div>`;
