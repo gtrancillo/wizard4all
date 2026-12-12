@@ -41,18 +41,18 @@ steps:
         options: [a, b]       # select / chips / multichips (or [{value: 1, label: One}])
         show_if: {...}
 ```
-`buttons`: one big button per option; a tap picks it **and** moves on (next step, summary, or submit on the last
-screen with `confirm: false`). A step with a `buttons` field has no Next button; a tap on one `buttons` field clears
-the other `buttons` fields of that step, so several groups can share a step (a main action + "snooze for…"). A
-`buttons` field with a single option is drawn as the highlighted main action; without `label` no title is shown.
+`buttons`: one big button per option. A tap only **picks** it (the picked button is highlighted; fields and steps
+whose `show_if` depend on it appear at once): moving on is always the Next / Send button. Picking in one `buttons`
+field clears the other `buttons` fields of that step, so several groups can share a step (a main answer +
+"snooze for…"); give the main one a `default` so "Send" works right away. Without `label` no title is shown.
 The button of the screen that sends reads "Confirm" on the summary, otherwise "Send" (or `submit_label`).
-Typical one-tap reply, with "Other…" opening a second screen:
+Typical reply, with "Other…" opening a second screen:
 ```yaml
 confirm: false
 steps:
   - id: reply
     fields:
-      - {id: ack, type: buttons, options: [{value: ok, label: "OK"}]}          # main action
+      - {id: ack, type: buttons, default: ok, options: [{value: ok, label: "OK"}]}   # preselected
       - {id: snooze, type: buttons, label: "Snooze for…", options: [{value: 15, label: "15 min"}, {value: 60, label: "1 h"}, {value: other, label: "Other…"}]}
   - id: custom
     show_if: {field: snooze, equals: other}

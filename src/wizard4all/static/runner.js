@@ -56,7 +56,7 @@
         case 'slider': h += `<div class="big" id="${id}_v">${esc(v ?? f.min ?? 0)}<small>${esc(f.unit)}</small></div><input type="range" id="${id}" min="${f.min ?? 0}" max="${f.max ?? 100}" step="${f.step ?? 1}" value="${esc(v ?? f.min ?? 0)}">`; break;
         case 'number': h += `<input type="number" inputmode="decimal" id="${id}" ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''} step="${f.step ?? 'any'}" value="${esc(v ?? '')}" placeholder="${esc(f.placeholder)}">`; break;
         case 'toggle': h += `<div class="tog ${v ? 'on' : ''}" id="${id}" role="switch" aria-checked="${!!v}" tabindex="0"><span>${esc(f.text || '')}</span><div class="sw"></div></div>`; break;
-        case 'buttons': h += `<div class="btns" id="${id}">` + f.options.map(o => `<button type="button" class="opt ${String(o.value) === String(v) && touched.has(f.id) ? 'on' : ''}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('') + `</div>`; break;
+        case 'buttons': h += `<div class="btns" id="${id}">` + f.options.map(o => `<button type="button" class="opt ${v != null && String(o.value) === String(v) ? 'on' : ''}" aria-pressed="${v != null && String(o.value) === String(v)}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('') + `</div>`; break;
         case 'chips': case 'multichips': {
           const sel = f.type === 'multichips' ? (v || []).map(String) : [String(v)];
           h += `<div class="chips" id="${id}">` + f.options.map(o => `<div class="chip ${sel.includes(String(o.value)) ? 'on' : ''}" data-v="${esc(o.value)}">${esc(o.label)}</div>`).join('') + `</div>`; break; }
@@ -74,7 +74,7 @@
       const x = el.querySelector('#f_' + CSS.escape(f.id)); if (!x) return;
       const set = val => { A[f.id] = val; touched.add(f.id); };
       // a field's show_if may depend on another field of the same step: re-render the step when the visible set changes
-      const refresh = () => { const vs = steps(); if (idx < vs.length && fieldsOf(vs[idx]).map(f => f.id).join() !== shown) render(); else progress(); };
+      const refresh = () => { const vs = steps(); if (idx < vs.length && vs.length + ':' + fieldsOf(vs[idx]).map(f => f.id).join() !== shown) render(); else progress(); };
       if (f.type === 'slider') { x.oninput = () => { set(Number(x.value)); el.querySelector('#f_' + f.id + '_v').firstChild.nodeValue = x.value;  }; x.onchange = refresh; }
       else if (f.type === 'toggle') { const flip = () => { x.classList.toggle('on'); set(x.classList.contains('on')); x.setAttribute('aria-checked', x.classList.contains('on')); refresh(); }; x.onclick = flip; x.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } }; }
       else if (f.type === 'chips') x.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; x.querySelectorAll('.chip').forEach(n => n.classList.remove('on')); c.classList.add('on'); set(f.options.find(o => String(o.value) === c.dataset.v).value); refresh(); };
@@ -84,7 +84,7 @@
         const s = steps()[idx];
         if (s) for (const g of fieldsOf(s)) if (g.type === 'buttons' && g.id !== f.id) A[g.id] = null;
         set(f.options.find(o => String(o.value) === c.dataset.v).value);
-        if (!only) advance(c);                                   // one tap = pick + next (or submit)
+        render();                                                // only picks: Next/Send stays the one action
       };
       else if (f.type === 'multichips') x.onclick = e => { const c = e.target.closest('.chip'); if (!c) return; c.classList.toggle('on'); set([...x.querySelectorAll('.chip.on')].map(n => f.options.find(o => String(o.value) === n.dataset.v).value)); refresh(); };
       else if (f.type === 'select') x.onchange = () => { const o = f.options.find(o => String(o.value) === x.value); set(o ? o.value : null); refresh(); };
@@ -127,16 +127,15 @@
       // the screen that sends says so: summary → "Confirm", last step without summary → "Send" (or submit_label)
       const lastHere = !onSummary && !confirmStep && (only ? only === view.steps[view.steps.length - 1] : idx >= lastIdx());
       const submitsHere = lastHere && !only;
-      const tapStep = !onSummary && fieldsOf(vs[idx]).some(f => f.type === 'buttons');   // buttons are the action
       const sendLabel = esc(view.submit_label || (onSummary ? t.confirm : t.send));
       const mainBtn = onSummary || submitsHere ? `<button class="btn-ok" id="ok">${sendLabel}</button>`
         : `<button class="btn-next" id="next">${lastHere ? sendLabel : t.next}</button>`;
-      shown = onSummary ? '' : fieldsOf(vs[idx]).map(f => f.id).join();
+      shown = onSummary ? '' : vs.length + ':' + fieldsOf(vs[idx]).map(f => f.id).join();   // step count changes the Next/Send label
       if (!onSummary) { const s = vs[idx]; body = `${s.title ? `<h2>${esc(s.title)}</h2>` : ''}${s.description ? `<p class="d">${esc(s.description)}</p>` : ''}` + fieldsOf(s).map(fieldHtml).join(''); }
       else body = `<h2>${t.summary}</h2><p class="d">${t.review}</p><div class="sum" id="sum">${t.calc}</div><div id="res"></div>`;
       el.innerHTML = `<div class="wz">${view.show_title === false ? '' : `<h1>${esc(view.emoji || '')} ${esc(view.title)}</h1>`}<div class="bar"><i></i></div><div class="count"></div>
         <div class="card">${body}<div class="nav">${idx > 0 && !only ? `<button class="btn-back" id="back">${t.back}</button>` : ''}
-        ${tapStep ? '' : mainBtn}</div><div class="err" id="err"></div>${onSummary ? '' : '<div id="res"></div>'}</div></div>`;
+        ${mainBtn}</div><div class="err" id="err"></div>${onSummary ? '' : '<div id="res"></div>'}</div></div>`;
       progress();
       if (!onSummary) fieldsOf(vs[idx]).forEach(bind);
       el.querySelector('#back')?.addEventListener('click', () => { idx--; render(); });
@@ -145,7 +144,7 @@
         if (only) { const b = e.currentTarget, old = b.textContent; b.textContent = '✓'; setTimeout(() => { if (b.isConnected) b.textContent = old; }, 700); return; }  // editor: just check the step
         idx++; render();
       });
-      if (submitsHere && !tapStep) el.querySelector('#ok').onclick = e => advance(e.currentTarget);
+      if (submitsHere) el.querySelector('#ok').onclick = e => advance(e.currentTarget);
       if (onSummary) {
         try { const s = opts.preview ? await opts.preview(cleanA()) : ''; el.querySelector('#sum').textContent = s || autoSummary(); }
         catch (e) { el.querySelector('#sum').textContent = autoSummary(); }
