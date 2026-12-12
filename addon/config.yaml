@@ -1,0 +1,25 @@
+# Home Assistant add-on (also called "app" in recent Home Assistant versions).
+# The image is the regular Wizard4All image of the same version, plus the add-on defaults (see Dockerfile).
+name: Wizard4All
+version: "0.3.0"
+slug: wizard4all
+description: Multi-step wizards (forms) for your notifications, with a visual editor and a call history
+url: https://github.com/gtrancillo/wizard4all
+arch:
+  - amd64
+  - aarch64
+startup: application
+# Shown in the sidebar through Home Assistant's own ingress: behind its login, no port, no token, no tunnel.
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:wizard-hat
+panel_title: Wizards
+panel_admin: false          # every user can answer wizards; the editor and the history are for administrators only
+homeassistant_api: true     # answers call your scripts through Supervisor, no long-lived token needed
+map:
+  - type: app_config        # your wizards: /addon_configs/<id>_wizard4all/ (Samba, Studio Code Server, File editor…)
+    read_only: false
+options:
+  allow_commands: false
+schema:
+  allow_commands: bool

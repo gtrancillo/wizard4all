@@ -1,0 +1,6 @@
+configuration:
+  allow_commands:
+    name: Permitir destinos "command"
+    description: >-
+      Permite que los wizards ejecuten programas dentro del contenedor del add-on. Apagado por defecto; no hace falta
+      para llamar scripts de Home Assistant.

@@ -7,6 +7,10 @@ answered, and *Test connections* checks every connection. See [editor and histor
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
+| Add-on: installing or updating fails with *manifest unknown* / *not found* for `ghcr.io/gtrancillo/wizard4all` | That version's image is still being built | Wait a few minutes after a new release and try again |
+| Add-on: the *Wizards* item is missing | *Show in sidebar* is off | Add-on page → *Show in sidebar* |
+| Add-on: no *Wizard editor* link | You are not a Home Assistant administrator | Ask an administrator, or give your user admin rights |
+| Add-on: the notification opens the list, not the wizard | The link is not the add-on panel's address | Copy the **Link** from the editor (*General*) |
 | A value shows `?` or a default is empty | The server could not read it from HA | History → *Page load (read failed)* shows the URL and error. Then *Test connections* |
 | *Test connections*: `ConnectError` / `Name or service not known` | `url` of the connection is not reachable **from the Wizard4All container** | Use HA's IP (`http://192.168.x.x:8123`); `homeassistant.local` rarely resolves inside Docker |
 | *Test connections*: `HTTP 401` | Wrong or empty token | Check `HA_TOKEN` is set for the server (an empty `${HA_TOKEN}` gives an empty token) |

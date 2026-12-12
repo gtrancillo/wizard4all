@@ -1,0 +1,8 @@
+# Created by the Wizard4All add-on on its first start. Wizards refer to connections by name.
+# "ha" is this Home Assistant, through Supervisor: no token to create, it is provided by the add-on.
+# The time zone is Home Assistant's.
+connections:
+  ha:
+    type: homeassistant
+    url: http://supervisor/core
+    token: ${SUPERVISOR_TOKEN}

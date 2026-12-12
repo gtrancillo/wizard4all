@@ -42,18 +42,21 @@ Comparison with other tools: [docs/alternatives.md](docs/alternatives.md).
 
 ## With Home Assistant: a sidebar panel, behind its login
 ```
-phone ──▶ Home Assistant (login, your usual remote access) ──▶ hass_ingress panel ──▶ Wizard4All (LAN only) ──▶ HA scripts
+phone ──▶ Home Assistant (login, your usual remote access) ──▶ sidebar panel (add-on or hass_ingress) ──▶ Wizard4All ──▶ HA scripts
 ```
 No second tunnel, no open port, and nobody reaches the wizards without logging in to Home Assistant. Notification
 links open the wizard inside the Home Assistant app.
 
-Wizard4All is a separate small server (not a HACS integration); about 20 minutes from zero to a notification that
-opens a wizard, with a check after every step: **[docs/home-assistant.md](docs/home-assistant.md)**.
+- **Home Assistant OS / Supervised: install the add-on** (5 minutes, nothing to configure):
 
-1. Run Wizard4All with Docker on your network, with the token of a **non-admin** HA user.
-2. Show it in the sidebar with a [hass_ingress](https://github.com/lovelylain/hass_ingress) panel (from HACS).
-3. A script in HA receives the answers; a notification opens the wizard with
-   `/<panel>?index={{ '/?w=<wizard>' | urlencode }}`.
+  [![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fgtrancillo%2Fwizard4all)
+
+  → install **Wizard4All**, turn on *Show in sidebar*, start. Only administrators see the editor.
+- **Home Assistant Container / Core:** run the Docker image next to Home Assistant and show it in the sidebar with a
+  [hass_ingress](https://github.com/lovelylain/hass_ingress) panel.
+
+Then a script in HA receives the answers, and a notification opens the wizard with the **Link** the editor shows.
+Step by step, with a check after every step: **[docs/home-assistant.md](docs/home-assistant.md)**.
 
 ## Quick start
 ```bash
@@ -101,7 +104,7 @@ Open it at `/?w=<file name without .yaml>`. Full reference: [docs/yaml-reference
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ## Status
-Version 0.2.0. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
+Version 0.3.0. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
 including browser tests. Feedback and
 issues are welcome.
 

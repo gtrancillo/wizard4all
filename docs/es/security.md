@@ -8,6 +8,17 @@ destinos. Recomendado: servirlo **solo a través del ingress de Home Assistant**
 entra quien inició sesión en HA, y mantener el puerto del servidor fuera de Internet (idealmente accesible solo desde
 el equipo de HA). Si no, ponelo detrás de un proxy inverso con autenticación.
 
+## El complemento de Home Assistant
+- Se llega **solo a través del ingress de Home Assistant**: no publica ningún puerto y el servidor responde solo al
+  proxy de ingress (`WIZARD4ALL_ALLOW_FROM=172.30.32.2,127.0.0.1`); otros complementos reciben 403.
+- Todos los usuarios de Home Assistant pueden responder wizards; el editor, el historial y la API de administración
+  requieren el grupo `system-admin` (`WIZARD4ALL_ADMIN_GROUP`), que Supervisor manda en `X-Remote-User-Groups` y borra
+  de lo que manda el navegador.
+- Llama a Home Assistant a través de Supervisor con el token propio del complemento (`homeassistant_api`), que **no**
+  está limitado como un usuario no admin: un wizard puede llamar cualquier servicio y disparar eventos. Solo los
+  administradores pueden escribir wizards.
+- Los destinos `command` siguen apagados salvo que actives la opción del complemento.
+
 ## Editor, historial y API de administración
 Pueden crear wizards que llamen a cualquier servicio con los tokens del servidor, y el historial guarda las respuestas.
 - `WIZARD4ALL_ADMIN_TOKEN=<valor largo al azar>`: se exige como `X-Admin-Token` (las páginas lo piden una vez por
@@ -40,7 +51,7 @@ signature se enmascaran, así que el token de HA nunca se escribe. `history: fal
 él. El archivo se recorta a sus 2000 líneas más nuevas cuando pasa los 5 MB.
 
 ## `X-Remote-User`
-El nombre de usuario que un proxy envía en `X-Remote-User` queda registrado y disponible como `{{ wizard.user }}`. Es
+El nombre de usuario que un proxy envía en `X-Remote-User` (o `X-Remote-User-Name`, el ingress de Supervisor) queda registrado y disponible como `{{ wizard.user }}`. Es
 tan confiable como el camino hasta el servidor: si se puede llegar al servidor sin pasar por el proxy, cualquiera
 puede mandar esa cabecera.
 

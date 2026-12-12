@@ -5,7 +5,20 @@
 <script src="static/runner.js"></script>
 <script>
 const app = document.getElementById('app');
-const qs = new URLSearchParams(location.search);
+// Inside Home Assistant's add-on panel this page runs in a same-origin iframe whose own address has no query: a
+// notification link such as /<add-on panel>?w=reminder&lang=en leaves it on the panel's address. Read it once, then
+// remove it there, so going back to the list later does not reopen the wizard.
+function panelQuery() {
+  try {
+    if (window.parent === window) return null;
+    const p = window.parent.location, q = new URLSearchParams(p.search);
+    if (!q.get('w')) return null;
+    window.parent.history.replaceState(window.parent.history.state, '', p.pathname + p.hash);
+    return q;
+  } catch (e) { return null; }   // parent on another origin: nothing to read
+}
+const own = new URLSearchParams(location.search);
+const qs = own.get('w') ? own : (panelQuery() || own);
 // only a language code may reach the page (it is put into links): anything else falls back to the browser's language
 const pickLang = x => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(x || '') ? x : null;
 const lang = pickLang(qs.get('lang')) || pickLang((navigator.language || 'en').slice(0, 2)) || 'en';

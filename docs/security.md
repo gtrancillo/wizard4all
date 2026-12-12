@@ -8,6 +8,16 @@ destinations. Recommended: serve it **only through Home Assistant's ingress** ([
 people logged in to HA get in, and keep the server's port off the Internet (ideally reachable only from the HA host).
 Otherwise put it behind a reverse proxy with authentication.
 
+## The Home Assistant add-on
+- Reachable **only through Home Assistant's ingress**: no port is published, and the server answers only the ingress
+  proxy (`WIZARD4ALL_ALLOW_FROM=172.30.32.2,127.0.0.1`); other add-ons get 403.
+- Every Home Assistant user can answer wizards; the editor, the history and the admin API need the `system-admin`
+  group (`WIZARD4ALL_ADMIN_GROUP`), which Supervisor sends in `X-Remote-User-Groups` and strips from what the browser
+  sends.
+- It calls Home Assistant through Supervisor with the add-on's own token (`homeassistant_api`), which is **not**
+  limited like a non-admin user: a wizard can call any service and fire events. Only administrators can write wizards.
+- `command` destinations stay off unless you turn on the add-on option.
+
 ## Editor, history and admin API
 They can create wizards that call any service with the server's tokens, and the history holds the answers.
 - `WIZARD4ALL_ADMIN_TOKEN=<long random value>`: required as `X-Admin-Token` (the pages ask for it once per browser session).
@@ -37,7 +47,7 @@ masked, so the HA token is never written. `history: false` on a wizard keeps no 
 its newest 2000 lines when it passes 5 MB.
 
 ## `X-Remote-User`
-The user name a proxy sends in `X-Remote-User` is logged and available as `{{ wizard.user }}`. It is only as
+The user name a proxy sends in `X-Remote-User` (or `X-Remote-User-Name`, Supervisor's ingress) is logged and available as `{{ wizard.user }}`. It is only as
 trustworthy as the path to the server: if the server can be reached without going through the proxy, anyone can
 send that header.
 

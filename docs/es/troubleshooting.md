@@ -7,6 +7,10 @@ Empezá por el **historial de llamados** (`/history`): cada envío muestra qué 
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
+| Complemento: instalar o actualizar falla con *manifest unknown* / *not found* de `ghcr.io/gtrancillo/wizard4all` | La imagen de esa versión todavía se está construyendo | Esperá unos minutos después de una versión nueva y probá de nuevo |
+| Complemento: no aparece *Wizards* en el menú | *Mostrar en la barra lateral* está apagado | Página del complemento → *Mostrar en la barra lateral* |
+| Complemento: no aparece el link *Editor de wizards* | No sos administrador de Home Assistant | Pedíselo a un administrador, o dale permisos de admin a tu usuario |
+| Complemento: la notificación abre la lista y no el wizard | El link no es la dirección del panel del complemento | Copiá el **Link** del editor (*General*) |
 | Un valor aparece como `?` o un defecto queda vacío | El servidor no pudo leerlo de HA | Historial → *Carga (lectura fallida)* muestra la URL y el error. Después *Probar conexiones* |
 | *Probar conexiones*: `ConnectError` / `Name or service not known` | La `url` de la conexión no es alcanzable **desde el contenedor de Wizard4All** | Usá la IP de HA (`http://192.168.x.x:8123`); `homeassistant.local` rara vez se resuelve dentro de Docker |
 | *Probar conexiones*: `HTTP 401` | Token incorrecto o vacío | Revisá que `HA_TOKEN` esté definido para el servidor (un `${HA_TOKEN}` vacío da un token vacío) |

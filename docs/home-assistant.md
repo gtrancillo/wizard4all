@@ -7,8 +7,8 @@ something". Follow the steps in order; each one ends with a **✅ Check** so you
 
 ## First, the idea (1 minute)
 
-Wizard4All is a **separate small app** (a web server). It is **not** installed inside Home Assistant, and it is not a
-HACS integration. Home Assistant and Wizard4All talk to each other like this:
+Wizard4All is a **small separate app** (a web server) that Home Assistant shows in its sidebar. It is not a HACS
+integration. They work together like this:
 
 ```
   📱 notification ──tap──▶ Home Assistant app ──(sidebar panel, already logged in)──▶ Wizard4All shows the wizard
@@ -16,32 +16,54 @@ HACS integration. Home Assistant and Wizard4All talk to each other like this:
   🏠 Home Assistant runs your script with the answers ◀────────────────────────────────┘
 ```
 
-- **You see the wizards inside Home Assistant**, as a sidebar item, thanks to a small free integration called
-  **Ingress** ([hass_ingress](https://github.com/lovelylain/hass_ingress), installed from HACS).
-- **Nobody can open your wizards without logging in to Home Assistant**, because they are only reachable through it.
+- **You see the wizards inside Home Assistant**, as a **Wizards** item in the sidebar.
+- **Nobody can open your wizards without logging in to Home Assistant**: they are only reachable through it.
 - **No new tunnel, no new port open to the Internet**: if you already reach Home Assistant from outside (Nabu Casa,
   reverse proxy, Cloudflare tunnel…), the wizards come along.
 - When you press **Send**, Wizard4All calls a **script in Home Assistant** with your answers. The script does the
   real work (turn things on, schedule, notify…).
 
-You need:
+## Which way? Choose one
 
-| What | Why |
-|---|---|
-| Home Assistant with the mobile app on your phone | To get notifications and open the wizards |
-| [HACS](https://hacs.xyz) | To install the *Ingress* integration |
-| A machine on your home network that can run **Docker** | To run Wizard4All (see step 1) |
+Look at *Settings → About → Installation method* in Home Assistant:
+
+| You have | Way | Time |
+|---|---|---|
+| **Home Assistant OS** or **Supervised** (you have *Settings → Add-ons* or *Apps*) | **A — Add-on**: install it like any other add-on | 5 minutes |
+| **Home Assistant Container** (Docker) or **Core** | **B — Docker**: run it next to Home Assistant | 20 minutes |
+
+Then both ways continue at [step 4](#step-4--a-script-that-receives-the-answers).
+
+## Way A — Add-on (Home Assistant OS / Supervised)
+
+### A1. Install
+
+1. Click this button (or *Settings → Add-ons* — called *Apps* in recent versions — *→ Add-on store → ⋮ → Repositories*, paste
+   `https://github.com/gtrancillo/wizard4all` → **Add**):
+
+   [![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fgtrancillo%2Fwizard4all)
+2. In the store, open **Wizard4All** → **Install** (it takes a minute or two).
+3. Turn on **Show in sidebar** → **Start**.
+
+**✅ Check:** a **Wizards** item appears in the sidebar. Click it: you see example wizards (*Hello*, *Pizza*,
+*Reminder*…). Open *Reminder* and click through it.
+
+That's all the setup: the add-on talks to Home Assistant by itself (no token to create; the connection is called
+`ha`), every user can answer wizards, and only **administrators** see the *Wizard editor* and *Call history* links at
+the bottom of the page. Your wizards live in `/addon_configs/0bae2000_wizard4all/` (Samba share, Studio Code Server,
+File editor…) and are part of the add-on's backups.
+
+➡️ Continue at [step 4](#step-4--a-script-that-receives-the-answers).
+
+## Way B — Docker (Home Assistant Container / Core)
+
+You need a machine of your home network that runs **Docker** (normally the one that runs Home Assistant) and
+[HACS](https://hacs.xyz), to install the small *Ingress* integration that shows Wizard4All in the sidebar.
 
 ## Step 1 — Run Wizard4All
 
-Where to run it depends on how you installed Home Assistant (*Settings → About → Installation type*):
-
-| Your installation | Where to run Wizard4All |
-|---|---|
-| **Home Assistant Container** (Docker) or **Core** | On the same machine, next to Home Assistant |
-| **Home Assistant OS** / **Supervised** | On another always-on machine of your network: NAS, Raspberry Pi, mini PC… (there is no add-on yet) |
-
-On that machine create a folder, for example `wizard4all`, and inside it a file `docker-compose.yml`:
+On the machine that runs Home Assistant (or any always-on machine of your network) create a folder, for example
+`wizard4all`, and inside it a file `docker-compose.yml`:
 
 ```yaml
 services:
@@ -182,10 +204,10 @@ sequence:
 
 Save it with the id `reminder_reply` (the editor shows it under the name; *Entity ID* `script.reminder_reply`).
 
-**4b. Tell the wizard to call it.** Open the editor (**Wizard editor** link at the bottom of the Wizards home page, with your admin token) →
-choose *Reminder* → section **Destinations (on submit)** → **＋ Destination** → *Home Assistant* → connection `ha`,
-script `reminder_reply` → **Save**. Or edit
-`data/wizards/reminder.yaml` and add at the end:
+**4b. Tell the wizard to call it.** Open the editor (**Wizard editor** link at the bottom of the Wizards home page;
+in way B it asks for your admin token) → choose *Reminder* → section **Destinations (on submit)** → **＋ Destination**
+→ *Home Assistant* → connection `ha`, script `reminder_reply` → **Save**. Or edit `wizards/reminder.yaml` in your
+data folder and add at the end:
 
 ```yaml
 on_submit:
@@ -195,19 +217,20 @@ on_submit:
 ```
 
 **✅ Check:** in the Wizards panel open *Reminder*, choose **15 min**, press **Send**. Home Assistant shows the
-notification "⏰ Snoozed 15 minutes" (bell icon). The **history** (`/history`) shows the call in green; click it to see
+notification "⏰ Snoozed 15 minutes" (bell icon). The **Call history** shows the call in green; click it to see
 exactly what was sent and what Home Assistant answered.
 
 ## Step 5 — Open the wizard from a phone notification
 
-The link to a wizard is the **panel name** + `?index=` + the wizard's page, URL-encoded. Home Assistant builds it
-for you with this template (change `wizards` and `reminder`):
+**Copy the link from the editor**: open the wizard in the editor, section *General* → **Link**. It looks like:
 
-```jinja
-/wizards?index={{ '/?w=reminder' | urlencode }}
-```
+| Way | Link to the *Reminder* wizard |
+|---|---|
+| A — Add-on | `/0bae2000_wizard4all?w=reminder` |
+| B — Docker + Ingress panel `wizards` | `/wizards?index=%2F%3Fw%3Dreminder` |
 
-→ `/wizards?index=/%3Fw%3Dreminder`. Add `&lang=en` inside the quotes to force a language: `'/?w=reminder&lang=en'`.
+Add `&lang=en` (way A) or `%26lang%3Den` (way B) at the end to force a language. In way B, Home Assistant can also
+build it with a template: `/wizards?index={{ '/?w=reminder&lang=en' | urlencode }}`.
 
 A test script (*Scripts → + Create script → Edit in YAML*); replace `mobile_app_my_phone` with yours (*Developer
 tools → Actions*, type `notify.mobile_app` to see it):
@@ -216,7 +239,7 @@ tools → Actions*, type `notify.mobile_app` to see it):
 alias: Test Wizard4All notification
 sequence:
   - variables:
-      link: "/wizards?index={{ '/?w=reminder' | urlencode }}"
+      link: "/0bae2000_wizard4all?w=reminder"     # ← paste YOUR link from the editor
   - action: notify.mobile_app_my_phone
     data:
       title: Laundry
@@ -239,12 +262,15 @@ answers, and **a notification** with the link — usually sent from an automatio
 
 Notes:
 - The link is **relative** (starts with `/`): only the Home Assistant app understands it. For an e-mail or a chat
-  message, prefix your external address: `https://my-home.example.com/wizards?index=…`.
+  message, prefix your external address: `https://my-home.example.com/0bae2000_wizard4all?w=reminder`.
 - Wear OS watches cannot open links: the watch shows the notification, you answer on the phone.
 
 ## Step 6 — Lock the editor
 
-Every Home Assistant user who sees the **Wizards** panel can also open `/editor` and `/history`, and the editor can
+**Way A (add-on): nothing to do.** Only Home Assistant administrators can open the editor and the history; other
+users only answer wizards.
+
+**Way B (Docker):** every Home Assistant user who sees the **Wizards** panel can also open `/editor` and `/history`, and the editor can
 make wizards that run any script with your token. Keep one of these:
 
 - `WIZARD4ALL_ADMIN_TOKEN` (already in step 1): the editor and history ask for it. Use a long random text.

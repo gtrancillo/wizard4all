@@ -54,6 +54,8 @@ wizard4all validate data/wizards/*.yaml
 | `WIZARD4ALL_EDITOR` | `1` | `0` turns the editor, history and admin API off |
 | `WIZARD4ALL_ALLOW_COMMANDS` | `0` | `1` allows `command` destinations (run local programs) |
 | `WIZARD4ALL_SEED` | `/seed` in Docker | Folder copied into an empty data folder on start |
+| `WIZARD4ALL_ADMIN_GROUP` | empty | Users whose `X-Remote-User-Groups` header contains this group may use the editor and history (the add-on sets `system-admin`). Only safe behind a proxy that sets that header |
+| `WIZARD4ALL_ALLOW_FROM` | empty | Comma-separated client addresses allowed to connect; empty = anyone (the add-on allows only the ingress proxy) |
 | `TZ` | | Timezone for `now()` when `config.yaml` has no `timezone` |
 | anything else | | Referenced from `config.yaml` as `${NAME}` or `${NAME:-default}`, e.g. `HA_TOKEN` |
 

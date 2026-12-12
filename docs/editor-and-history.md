@@ -11,6 +11,8 @@ at the bottom of the wizard list). Protect them with `WIZARD4ALL_ADMIN_TOKEN` or
 
 - **Builder tab**: general options (title, emoji, color, description, summary, done message, "summary/confirm screen",
   "keep history"), steps, fields and destinations as forms. Drag the handles to reorder; ▲▼ also work.
+- **Link** (General): the address that opens this wizard, ready for a notification. Inside Home Assistant it is the
+  panel's address (add-on: `/<add-on>?w=<id>`; hass_ingress: `/<panel>?index=…`), elsewhere the server's own.
 - **Conditions** ("Show only if…"): pick the field, the operator (`is`, `is one of`, `greater than`…) and the
   value, or combine with all/any. The same conditions decide what is sent.
 - **Translations**: any text can be a single text or one per language (`{en: …, es: …}`).

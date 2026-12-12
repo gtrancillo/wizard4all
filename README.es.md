@@ -43,18 +43,21 @@ termina en una sola acción. Comparación con otras herramientas: [docs/es/alter
 
 ## Con Home Assistant: un panel en el menú lateral, detrás de su login
 ```
-celular ──▶ Home Assistant (login, tu acceso remoto de siempre) ──▶ panel de hass_ingress ──▶ Wizard4All (solo red local) ──▶ scripts de HA
+celular ──▶ Home Assistant (login, tu acceso remoto de siempre) ──▶ panel del menú (complemento o hass_ingress) ──▶ Wizard4All ──▶ scripts de HA
 ```
 Sin un segundo túnel, sin puertos abiertos, y nadie llega a los wizards sin iniciar sesión en Home Assistant. Los
 enlaces de las notificaciones abren el wizard dentro de la app de Home Assistant.
 
-Wizard4All es un servidor chico aparte (no una integración de HACS); unos 20 minutos de cero a una notificación que
-abre un wizard, con una comprobación en cada paso: **[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
+- **Home Assistant OS / Supervised: instalá el complemento** (5 minutos, nada que configurar):
 
-1. Corré Wizard4All con Docker en tu red, con el token de un usuario **no administrador** de HA.
-2. Mostralo en el menú lateral con un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress) (desde HACS).
-3. Un script de HA recibe las respuestas; una notificación abre el wizard con
-   `/<panel>?index={{ '/?w=<wizard>' | urlencode }}`.
+  [![Agregar el repositorio a mi Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fgtrancillo%2Fwizard4all)
+
+  → instalá **Wizard4All**, activá *Mostrar en la barra lateral*, iniciá. Solo los administradores ven el editor.
+- **Home Assistant Container / Core:** corré la imagen Docker al lado de Home Assistant y mostrala en el menú lateral
+  con un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress).
+
+Después un script de HA recibe las respuestas, y una notificación abre el wizard con el **Link** que muestra el
+editor. Paso a paso, con una comprobación en cada paso: **[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
 
 ## Inicio rápido
 ```bash
@@ -102,7 +105,7 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 [Changelog](CHANGELOG.md) · [Cómo contribuir](CONTRIBUTING.md) · [Política de seguridad](SECURITY.md)
 
 ## Estado
-Versión 0.2.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
+Versión 0.3.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
 incluidos tests en navegador. Comentarios e issues son bienvenidos.
 
 ## Licencia

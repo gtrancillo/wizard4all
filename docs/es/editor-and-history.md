@@ -12,6 +12,9 @@ enlaces al pie de la lista de wizards). Protegelos con `WIZARD4ALL_ADMIN_TOKEN` 
 - **Pestaña Constructor**: opciones generales (título, emoji, color, descripción, resumen, mensaje final, "pantalla de
   resumen/confirmación", "guardar historial"), pasos, campos y destinos como formularios. Arrastrá las manijas para
   reordenar; ▲▼ también sirven.
+- **Link** (General): la dirección que abre este wizard, lista para una notificación. Dentro de Home Assistant es la
+  dirección del panel (complemento: `/<complemento>?w=<id>`; hass_ingress: `/<panel>?index=…`), fuera de HA la del
+  servidor.
 - **Condiciones** ("Mostrar solo si…"): elegís el campo, el operador (`es igual a`, `es uno de`, `mayor que`…) y el
   valor, o combinás con todas/alguna. Las mismas condiciones deciden qué se envía.
 - **Traducciones**: cualquier texto puede ser uno solo o uno por idioma (`{en: …, es: …}`).
