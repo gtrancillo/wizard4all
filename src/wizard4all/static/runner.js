@@ -21,14 +21,16 @@
     if (c.all) return c.all.every(x => cond(x, A));
     if (c.any) return c.any.some(x => cond(x, A));
     if (c.not) return !cond(c.not, A);
-    const v = A[c.field], S = x => String(x);
+    // same canonical text and truthiness as conditions.py: null→'', true→'true', 2.0→'2', [] is falsy
+    const v = A[c.field], S = x => x == null ? '' : String(x), T = x => Array.isArray(x) ? x.length > 0 : !!x;
     if ('equals' in c) return S(v) === S(c.equals);
     if ('not_equals' in c) return S(v) !== S(c.not_equals);
     if ('in' in c) return c.in.map(S).includes(S(v));
     if ('not_in' in c) return !c.not_in.map(S).includes(S(v));
-    if ('gt' in c) return v != null && v !== '' && Number(v) > Number(c.gt);
-    if ('lt' in c) return v != null && v !== '' && Number(v) < Number(c.lt);
-    if ('truthy' in c) return !!v === !!c.truthy;
+    const N = x => x == null || x === '' || typeof x === 'object' ? NaN : Number(x);
+    if ('gt' in c) return N(v) > N(c.gt);
+    if ('lt' in c) return N(v) < N(c.lt);
+    if ('truthy' in c) return T(v) === T(c.truthy);
     return true;
   }
 

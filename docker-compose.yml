@@ -4,10 +4,10 @@ services:
     # image: ghcr.io/gtrancillo/wizard4all:latest     # once published
     container_name: wizard4all
     restart: unless-stopped
-    ports: ["8099:8099"]
+    ports: ["8099:8099"]           # behind HA ingress, better bind it to the LAN only: ["192.168.1.20:8099:8099"]
     environment:
-      HA_URL: "http://homeassistant.local:8123"
-      HA_TOKEN: ""                 # long-lived token (only if a wizard talks to Home Assistant)
+      HA_URL: "http://192.168.1.10:8123"   # Home Assistant as seen from this container (IP; .local rarely resolves)
+      HA_TOKEN: ""                 # long-lived token of a NON-admin HA user (only if a wizard talks to HA)
       # WIZARD4ALL_ADMIN_TOKEN: ""   # protects the editor/admin API
       # WIZARD4ALL_EDITOR: "1"       # "0" disables the editor completely
       # WIZARD4ALL_ALLOW_COMMANDS: "0"

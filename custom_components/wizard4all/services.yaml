@@ -10,3 +10,8 @@ get_url:
       example: es
       selector:
         text:
+    absolute:
+      required: false
+      default: false
+      selector:
+        boolean:

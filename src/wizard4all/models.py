@@ -7,6 +7,7 @@ from .conditions import validate_condition
 
 ID_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+RESERVED_IDS = {"answers", "now", "timedelta", "state", "wizard"}   # names templates already use
 I18n = Union[str, dict[str, str]]
 FIELD_TYPES = ["text", "textarea", "number", "slider", "toggle", "select", "chips",
                "multichips", "buttons", "date", "time", "info"]
@@ -32,7 +33,7 @@ class DefaultFrom(Strict):
 class Field_(Strict):
     id: str
     type: Literal["text", "textarea", "number", "slider", "toggle", "select", "chips",
-                  "multichips", "buttons", "date", "time", "info"] = "text"   # buttons: one tap picks and moves on
+                  "multichips", "buttons", "date", "time", "info"] = "text"   # buttons: big option buttons
     label: Optional[I18n] = None
     hint: Optional[I18n] = None
     placeholder: Optional[I18n] = None
@@ -57,6 +58,8 @@ class Field_(Strict):
     def _id(cls, v):
         if not ID_RE.match(v):
             raise ValueError("field id must be letters, digits or _ (not starting with a digit)")
+        if v in RESERVED_IDS:
+            raise ValueError(f"field id '{v}' is reserved (used by templates): pick another name")
         return v
 
     @field_validator("options", mode="before")

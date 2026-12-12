@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 import os
 import pathlib
@@ -51,7 +52,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     def admin(x_admin_token: str = Header(default="")):
         if not editor_on:
             raise HTTPException(404, "editor disabled")
-        if admin_token and x_admin_token != admin_token:
+        if admin_token and not hmac.compare_digest(x_admin_token.encode(), admin_token.encode()):
             raise HTTPException(401, "admin token required")
 
     def load_or_404(wid: str) -> Wizard:
@@ -97,9 +98,13 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     async def get_wizard(wid: str, lang: str = "en"):
         return view_of(load_or_404(wid), wid, lang, log=True)
 
-    def ctx_for(w: Wizard, wid: str, answers: dict, c: Optional[Connections] = None) -> dict:
+    def ctx_for(w: Wizard, wid: str, answers: dict, c: Optional[Connections] = None, user: str = "") -> dict:
         c = c or conns()
-        return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid}})
+        return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid, "user": user}})
+
+    def user_of(request: Request) -> str:
+        """Who is answering, when a proxy says so (hass_ingress: headers: {X-Remote-User: $username})."""
+        return request.headers.get("x-remote-user", "")[:120]
 
     def answers_or_400(w: Wizard, raw: dict) -> dict:
         try:
@@ -131,12 +136,15 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
             raise HTTPException(400, "body must be JSON: {\"answers\": {...}}")
         answers = answers_or_400(w, raw)
         t0 = time.monotonic()
+        user = user_of(request)
         entry: dict = {"kind": "submit", "wizard": wid, "lang": lang, "answers": answers,
                        "client": request.headers.get("user-agent", "")[:160]}
+        if user:
+            entry["user"] = user
         body: dict
         try:
             c = conns()
-            results = await run_actions(w, answers, ctx_for(w, wid, answers, c), c, allow_commands)
+            results = await run_actions(w, answers, ctx_for(w, wid, answers, c, user), c, allow_commands)
             ok = all(r["ok"] for r in results)
             entry.update(ok=ok, results=results)
             if c.reads:

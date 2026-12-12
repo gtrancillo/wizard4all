@@ -1,19 +1,38 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-12
 ### Added
-- Call history page (`/history`, also the editor's History tab): filterable table (wizard, type, result, date range,
+- **Call history** page (`/history`, also the editor's History tab): filterable table (wizard, type, result, date range,
   free text, ascending/descending date, paging) whose rows expand to show, per destination, the exact request sent
-  (method, URL, headers with secrets masked, body) and the answer received (status, headers, body), plus failed reads
-  of `state()`/`default_from` when a page is opened, and a **Test connections** button. `?id=<entry>` opens one entry.
-- Optional confirm screen (`confirm: false`) and `buttons` field type (big option buttons).
+  (method, URL, headers with secrets masked, body) and the answer received (status, headers, body); failed reads of
+  `state()`/`default_from` when a page is opened; a **Test connections** button. `?id=<entry>` opens one entry alone.
+- `buttons` field type (big option buttons) and `confirm: false` (no summary screen; the summary shows on the final screen).
+- Home Assistant integration: **ingress mode** (recommended). The server is shown through a
+  [hass_ingress](https://github.com/lovelylain/hass_ingress) panel behind Home Assistant's login, and
+  `wizard4all.get_url` returns links that open a wizard inside that panel (`/<panel>?index=…`, or absolute with
+  `absolute: true`). Iframe mode is kept for existing setups.
+- The user name sent by a proxy in `X-Remote-User` (hass_ingress `headers: {X-Remote-User: $username}`) is logged and
+  available to templates as `wizard.user`.
+- Example `reminder` (buttons + snooze + second screen). Tests of the HA integration against a real Home Assistant
+  core (`tests_ha/`), browser tests of the editor and a Python/JavaScript parity test of conditions run in CI.
+- Documentation in English and Spanish: installation, Home Assistant, destinations, editor and history, troubleshooting.
 ### Changed
-- `/api/wizards/{id}/submit` answers JSON 200 also when a destination fails (`ok: false`, `log_id`): proxies such as
-  HA ingress or Cloudflare may replace a 5xx body with their own HTML page. Unexpected errors are JSON too.
-- The runner shows the HTTP status and the start of the body when an answer is not JSON (proxy/ingress problems).
-- `GET /api/admin/history` takes filters and returns `{total, wizards, kinds, items}`; `GET /api/admin/history/{id}`.
-- Assets are linked with a content hash, so browsers never keep an outdated runner.
+- The last screen's button reads **Send** (or the summary's **Confirm**); a tap on an option never sends anything.
+- `/api/wizards/{id}/submit` answers JSON 200 also when a destination fails (`ok: false`, `log_id`): proxies such as HA
+  ingress or Cloudflare may replace a 5xx body with their own HTML page. Unexpected errors are JSON too, and the
+  runner shows the HTTP status and the start of the body when an answer is not JSON.
+- `GET /api/admin/history` takes filters and returns `{total, wizards, kinds, items}`; new `GET /api/admin/history/{id}`
+  and `POST /api/admin/test-connections`.
+- The editor is fully translated (condition operators, field types, destination options).
+- Pages link their scripts with a content hash, so browsers never keep an outdated runner.
+### Fixed
+- Conditions gave different results in the browser and on the server for booleans written as text, empty values and
+  empty lists; both now share one definition (checked by a test).
+- The `lang` URL parameter was put into links without escaping (reflected XSS); only language codes are accepted now.
+- Field ids that shadow template names (`answers`, `now`, `timedelta`, `state`, `wizard`) are rejected.
+- A field whose `show_if` depends on another field of the same step appears as soon as that field changes.
+- The admin token is compared in constant time.
 
 ## [0.1.0] - 2026-12-11
 ### Added

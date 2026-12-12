@@ -34,7 +34,22 @@ def validate_condition(c: Any, path: str = "show_if") -> None:
         raise ValueError(f"{path}: unknown keys {sorted(extra)}")
 
 
+def _s(x: Any) -> str:
+    """Canonical text of a value, identical to S() in runner.js (None→"", True→"true", 2.0→"2")."""
+    if x is None:
+        return ""
+    if isinstance(x, bool):
+        return "true" if x else "false"
+    if isinstance(x, (list, tuple)):          # like JS String([1, 2]) → "1,2"
+        return ",".join(_s(i) for i in x)
+    if isinstance(x, float) and x.is_integer():
+        return str(int(x))
+    return str(x)
+
+
 def _num(v: Any):
+    if v is None or v == "" or isinstance(v, (list, dict)):
+        return None
     try:
         return float(v)
     except (TypeError, ValueError):
@@ -52,13 +67,13 @@ def evaluate(c: Any, answers: dict) -> bool:
         return not evaluate(c["not"], answers)
     v = answers.get(c["field"])
     if "equals" in c:
-        return str(v) == str(c["equals"])
+        return _s(v) == _s(c["equals"])
     if "not_equals" in c:
-        return str(v) != str(c["not_equals"])
+        return _s(v) != _s(c["not_equals"])
     if "in" in c:
-        return str(v) in [str(x) for x in c["in"]]
+        return _s(v) in [_s(x) for x in c["in"]]
     if "not_in" in c:
-        return str(v) not in [str(x) for x in c["not_in"]]
+        return _s(v) not in [_s(x) for x in c["not_in"]]
     if "gt" in c:
         a, b = _num(v), _num(c["gt"])
         return a is not None and b is not None and a > b

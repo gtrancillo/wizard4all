@@ -71,7 +71,8 @@ def row(e: dict) -> dict:
     results = e.get("results") or []
     first_err = e.get("error") or next((f"{r.get('name')}: {r.get('error')}" for r in results if not r.get("ok")), "")
     if not first_err and e.get("checks"):
-        first_err = "; ".join(f"{c.get('connection')}: " + (c.get("error") or f"HTTP {c.get('status')}") for c in e["checks"])
+        bad = [c for c in e["checks"] if not c.get("ok")] or e["checks"]
+        first_err = "; ".join(f"{c.get('connection')}: " + (c.get("error") or f"HTTP {c.get('status')}") for c in bad)
     if not first_err and e.get("reads"):
         first_err = "; ".join(r.get("error", "")[:80] for r in e["reads"][:2])
     return {"id": e["id"], "ts": e.get("ts"), "kind": e["kind"], "wizard": e.get("wizard", ""), "ok": bool(e.get("ok")),

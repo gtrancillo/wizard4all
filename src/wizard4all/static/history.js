@@ -7,14 +7,14 @@
       wizard: 'Wizard', kind: 'Type', result: 'Result', from: 'From', to: 'To', search: 'Search', perPage: 'Per page', all: 'All', clear: 'Clear',
       ok: 'OK', error: 'Error', date: 'Date', actions: 'Destinations', time: 'Time', detail: 'Detail', none: 'No calls match these filters.',
       k_submit: 'Submit', k_load: 'Page load (read failed)', k_test: 'Connection test', of: 'of', prev: '‹ Prev', next: 'Next ›',
-      open: 'Open alone ↗', id: 'Id', lang: 'Language', client: 'Browser', answers: 'Answers', summary: 'Summary', reads: 'Failed reads',
+      open: 'Open alone ↗', id: 'Id', lang: 'Language', client: 'Browser', user: 'User', answers: 'Answers', summary: 'Summary', reads: 'Failed reads',
       request: 'Sent', response: 'Answer', noResp: '(no answer: the request did not complete)', raw: 'Raw entry (JSON)', copy: 'Copy JSON', copied: 'Copied',
       skipped: 'skipped (when: false)', checks: 'Connections', notFound: 'Entry not found.', attempts: 'Attempts', loading: 'Loading…', ms: 'ms' },
     es: { title: 'Historial de llamados', back: '← Wizards', editor: 'Editor', refresh: 'Actualizar', test: 'Probar conexiones', testing: 'Probando…',
       wizard: 'Wizard', kind: 'Tipo', result: 'Resultado', from: 'Desde', to: 'Hasta', search: 'Buscar', perPage: 'Por página', all: 'Todos', clear: 'Limpiar',
       ok: 'OK', error: 'Error', date: 'Fecha', actions: 'Destinos', time: 'Duración', detail: 'Detalle', none: 'Ningún llamado coincide con los filtros.',
       k_submit: 'Envío', k_load: 'Carga (lectura fallida)', k_test: 'Prueba de conexión', of: 'de', prev: '‹ Anterior', next: 'Siguiente ›',
-      open: 'Abrir aparte ↗', id: 'Id', lang: 'Idioma', client: 'Navegador', answers: 'Respuestas', summary: 'Resumen', reads: 'Lecturas fallidas',
+      open: 'Abrir aparte ↗', id: 'Id', lang: 'Idioma', client: 'Navegador', user: 'Usuario', answers: 'Respuestas', summary: 'Resumen', reads: 'Lecturas fallidas',
       request: 'Enviado', response: 'Respuesta', noResp: '(sin respuesta: el pedido no se completó)', raw: 'Registro completo (JSON)', copy: 'Copiar JSON', copied: 'Copiado',
       skipped: 'omitido (when: false)', checks: 'Conexiones', notFound: 'Registro no encontrado.', attempts: 'Intentos', loading: 'Cargando…', ms: 'ms' },
   }[LANG];
@@ -111,7 +111,7 @@
 
   function detail(e, inline) {
     const meta = [[T.id, e.id], [T.date, fmtTs(e.ts)], [T.kind, kindLbl(e.kind)], [T.wizard, e.wizard], [T.lang, e.lang],
-      [T.time, e.ms != null ? e.ms + ' ' + T.ms : ''], [T.client, e.client]].filter(x => x[1]);
+      [T.time, e.ms != null ? e.ms + ' ' + T.ms : ''], [T.user, e.user], [T.client, e.client]].filter(x => x[1]);
     let h = `<div class="meta">${meta.map(([k, v]) => `<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}<b>${T.result}</b><span>${badge(e.ok)}</span></div>`;
     if (inline) h += `<div style="margin-top:6px"><a class="lnk" href="?id=${encodeURIComponent(e.id)}" target="_blank">${T.open}</a></div>`;
     if (e.error) h += `<h3>${T.error}</h3><div class="er">${esc(e.error)}</div>`;

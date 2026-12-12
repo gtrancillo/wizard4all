@@ -1,0 +1,26 @@
+# Problemas frecuentes
+
+🇬🇧 [Read in English](../troubleshooting.md)
+
+Empezá por el **historial de llamados** (`/history`): cada envío muestra qué se mandó a cada destino y qué respondió, y
+*Probar conexiones* revisa todas las conexiones. Ver [editor e historial](editor-and-history.md#historial-de-llamados).
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| Un valor aparece como `?` o un defecto queda vacío | El servidor no pudo leerlo de HA | Historial → *Carga (lectura fallida)* muestra la URL y el error. Después *Probar conexiones* |
+| *Probar conexiones*: `ConnectError` / `Name or service not known` | La `url` de la conexión no es alcanzable **desde el contenedor de Wizard4All** | Usá la IP de HA (`http://192.168.x.x:8123`); `homeassistant.local` rara vez se resuelve dentro de Docker |
+| *Probar conexiones*: `HTTP 401` | Token incorrecto o vacío | Revisá que `HA_TOKEN` esté definido para el servidor (un `${HA_TOKEN}` vacío da un token vacío) |
+| El envío falla con `HTTP 400` de `script/turn_on` | El script no existe o rechaza una variable | Creá o renombrá el script; compará el cuerpo *Enviado* con los `fields` del script |
+| El envío falla con `HTTP 403`/`401` en `/api/events/…` | Los eventos requieren token de administrador | Usá `script:` / `service:` o un disparador webhook de HA |
+| ✅ en el celular pero en HA no pasa nada | `script.turn_on` solo arranca el script | Abrí la traza del script en HA (*Ajustes → Automatizaciones y escenas → Scripts → ⋮ → Trazas*) |
+| "HTTP 502 … respuesta no JSON (¿proxy/ingress?)" en la pantalla del wizard | Algo entre el navegador y el servidor respondió en lugar de Wizard4All (tiempo agotado del proxy, servidor caído, URL del panel equivocada) | Revisá que el servidor ande (`/healthz`) y la URL del panel de ingress; el texto después de los dos puntos es lo que dijo el proxy |
+| El panel de ingress queda en blanco / 502 | hass_ingress no llega al servidor | La URL del panel es el servidor tal como lo alcanza **HA**; probá `curl http://<servidor>:8099/healthz` desde el equipo de HA |
+| La notificación abre el login del navegador en vez de la app | El enlace es absoluto a otro dominio, o no se abre con la app de HA | Usá el enlace relativo de `wizard4all.get_url` (sin `absolute`) con la app de HA |
+| Un campo de botones se ve como cuadro de texto | Página vieja en la caché del navegador (servidores anteriores a 0.2) | Actualizá el servidor; ahora las páginas cargan sus scripts con un hash del contenido |
+| "field id '…' is reserved" | Un campo se llama `answers`, `now`, `timedelta`, `state` o `wizard` | Cambiale el nombre |
+| El editor pide un token | Está definido `WIZARD4ALL_ADMIN_TOKEN` | Ingresalo (queda guardado durante la sesión del navegador) |
+| `command actions are disabled` | Los comandos están apagados por defecto | Arrancá el servidor con `WIZARD4ALL_ALLOW_COMMANDS=1` si de verdad los necesitás |
+
+Logs del servidor: `docker logs wizard4all` (o la terminal donde corre `wizard4all serve`). ¿Seguís trabado? Abrí un
+[issue](https://github.com/gtrancillo/wizard4all/issues) con el registro copiado del historial (*Copiar JSON*; no
+tiene tokens, pero revisalo por si tiene datos personales).

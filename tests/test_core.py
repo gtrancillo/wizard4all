@@ -200,7 +200,7 @@ def test_static_js_is_syntactically_valid():
     static = pathlib.Path("src/wizard4all/static")
     assert "g.Wizard4All = " in (static / "runner.js").read_text(encoding="utf-8")
     if shutil.which("node"):
-        for f in ("runner.js", "editor.js"):
+        for f in ("runner.js", "editor.js", "history.js"):
             subprocess.run(["node", "--check", str(static / f)], check=True)
         html = (static / "index.html").read_text(encoding="utf-8")
         script = re.findall(r"<script>(.*?)</script>", html, re.S)[-1]
@@ -310,3 +310,34 @@ def test_history_logs_exchanges_and_never_answers_5xx(tmp_path, monkeypatch):
     t = c.post("/api/admin/test-connections").json()
     assert t["ok"] is False and t["checks"][0]["connection"] == "ha" and t["checks"][0]["error"]
     assert "history.js?v=" in c.get("/history").text
+
+
+def test_conditions_python_and_js_agree(tmp_path):
+    """conditions.py and runner.js cond() must give the same answer for the same input (CLAUDE.md invariant)."""
+    import pathlib, shutil, subprocess
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    values = [None, "", "a", "true", "True", "false", True, False, 0, 1, 2, 2.0, 2.5, "2", "2.0", [], [1], "x y"]
+    conds = []
+    for v in values:
+        for op in ("equals", "not_equals", "gt", "lt", "truthy"):
+            conds.append({"field": "f", op: v})
+        conds.append({"field": "f", "in": [v, "zz"]})
+        conds.append({"field": "f", "not_in": [v]})
+    cases = [{"c": c, "a": {"f": v}} for c in conds for v in values] + [{"c": {"field": "missing", "equals": None}, "a": {}}]
+    py = [evaluate(x["c"], x["a"]) for x in cases]
+    runner = pathlib.Path("src/wizard4all/static/runner.js").read_text(encoding="utf-8")
+    js = (tmp_path / "c.js")
+    js.write_text("const g = {}; (function(){" + runner.split("(function (g) {", 1)[1].rsplit("})(", 1)[0] +
+                  "})(); const cases = " + json.dumps(cases) + "; console.log(JSON.stringify(cases.map(x => g.Wizard4All.cond(x.c, x.a))));",
+                  encoding="utf-8")
+    out = json.loads(subprocess.run(["node", str(js)], capture_output=True, text=True, check=True).stdout)
+    diff = [(cases[i], py[i], out[i]) for i in range(len(cases)) if py[i] != out[i]]
+    assert not diff, diff[:5]
+
+
+def test_reserved_field_ids_and_lang_is_sanitized(tmp_path):
+    with pytest.raises(Exception, match="reserved"):
+        Wizard.model_validate({"title": "T", "steps": [{"id": "a", "fields": [{"id": "state", "type": "text"}]}]})
+    html = TestClient(create_app(str(tmp_path))).get("/").text
+    assert "pickLang" in html and "qs.get('lang') ||" not in html

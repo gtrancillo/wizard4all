@@ -1,5 +1,7 @@
 # Alternatives and why this exists (checked 2026-12-11)
 
+🇪🇸 [Leer en español](es/alternatives.md)
+
 A web search (standard search engine, not an exhaustive crawl of GitHub/HACS) found nothing that does the same thing.
 Closest options:
 

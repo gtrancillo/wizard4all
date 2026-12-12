@@ -1,5 +1,7 @@
 # YAML reference
 
+🇪🇸 [Leer en español](es/yaml-reference.md)
+
 A wizard is one file `data/wizards/<id>.yaml` (id: lowercase letters, digits, `-`, `_`). Files are re-read on every
 request: edit, refresh, done. **Quote** any text that contains `?`, `:` or starts with `¿` inside `{ }` flow maps.
 
@@ -27,7 +29,7 @@ steps:
     description: "Planned return: {{ state('ha', 'input_datetime.x') }}"   # templates allowed
     show_if: {field: other, equals: 1}                                       # optional
     fields:
-      - id: days              # letters/digits/_ ; becomes a template variable
+      - id: days              # letters/digits/_ ; becomes a template variable (not: answers now timedelta state wizard)
         type: slider          # text textarea number slider toggle select chips multichips buttons date time info
         label: Days
         hint: ...
@@ -38,7 +40,7 @@ steps:
         min: 1  max: 60  step: 1  unit: days          # number / slider
         pattern: "[0-9]{4}"  min_length: 2  max_length: 50  rows: 4   # text / textarea
         text: "caption"       # toggle caption / info body
-        options: [a, b]       # select / chips / multichips (or [{value: 1, label: One}])
+        options: [a, b]       # select / chips / multichips / buttons (or [{value: 1, label: One}])
         show_if: {...}
 ```
 `buttons`: one big button per option. A tap only **picks** it (the picked button is highlighted; fields and steps
@@ -65,12 +67,19 @@ Hidden steps/fields are **not** validated and **not** sent.
 `{field: x, equals|not_equals: v}` · `{field: x, in|not_in: [..]}` · `{field: x, gt|lt: n}` · `{field: x, truthy: true}` ·
 `{all: [...]}` · `{any: [...]}` · `{not: {...}}`
 
+They are evaluated the same way in the browser and on the server. Values are compared as text (`true`, `2` and `2.0`
+match `"true"`, `"2"`); an empty value or an empty list counts as "no value" for `truthy`.
+
 ## Templates
-Jinja2 (sandboxed). Variables: every answer by id, `answers`, `wizard.id`, `now()`, `timedelta`, `state(conn, entity, attr)`.
+Jinja2 (sandboxed). Variables: every answer by id, `answers`, `wizard.id`, `wizard.user` (user name sent by the proxy in
+`X-Remote-User`, empty otherwise), `now()` (in `config.yaml`'s `timezone`), `timedelta`, `state(conn, entity, attr)`.
+Texts shown on screen (titles, labels, options, `info`) are rendered when the page opens, without answers;
+`summary` and destinations are rendered with the answers.
 A string that is exactly `"{{ expr }}"` keeps the native type (number, bool, list); anything else renders to text.
 
 ## Destinations (`on_submit`)
-Run in order. Common keys: `name`, `when` (condition), `continue_on_error`.
+Run in order. Common keys: `name`, `when` (condition), `continue_on_error`. Explained with examples (Home Assistant
+scripts, HA webhook triggers, Node-RED, n8n, MQTT…) in [destinations](destinations.md).
 ```yaml
 - type: webhook
   connection: api              # optional http connection (base_url + headers); or a full url
@@ -99,8 +108,9 @@ Run in order. Common keys: `name`, `when` (condition), `continue_on_error`.
 ```
 
 ## config.yaml
+Details and environment variables in [installation](installation.md#configyaml).
 ```yaml
-timezone: America/Guayaquil
+timezone: Europe/Madrid
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}
