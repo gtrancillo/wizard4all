@@ -269,7 +269,7 @@ fields:
     default_from: {connection: ha, entity: light.living, attribute: brightness}
   - id: info
     type: info
-    text: "Batería: {{ state('ha', 'sensor.bateria_celular') or '?' }}%"
+    text: "Batería: {{ state('ha', 'sensor.telefono_nivel_carga') or '?' }}%"
 ```
 
 Un `?` quiere decir que no se pudo leer el valor; el historial muestra por qué (*Carga (lectura fallida)*).
