@@ -1,6 +1,33 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+### Added
+- **Home Assistant add-on** (`addon/`, repository file `repository.yaml`) for Home Assistant OS / Supervised: Wizards in
+  the sidebar through Home Assistant's own ingress, connection to Home Assistant through Supervisor (no token to
+  create), every user can answer wizards, only administrators open the editor and the history. Built on the regular
+  image of the same version.
+- The editor shows each wizard's **Link** for notifications (General section): the add-on panel address with `?w=`, the
+  hass_ingress panel address with `?index=`, or the server's own address.
+- A link to the add-on panel with `?w=<wizard>&lang=<lang>` opens that wizard (the page reads it from Home Assistant's
+  address, once).
+- `WIZARD4ALL_ADMIN_GROUP`: users whose `X-Remote-User-Groups` header contains this group may use the editor and the
+  history (set by the add-on; Supervisor's ingress sends the header and strips it from clients). `/api/info` says
+  whether the current visitor gets the editor links.
+- `WIZARD4ALL_ALLOW_FROM`: only these client addresses may connect (the add-on allows only the ingress proxy).
+- `X-Remote-User-Name` (Supervisor's ingress) is used as the user, like `X-Remote-User`.
+### Fixed
+- `{{ wizard.user }}` was empty in the summary shown after sending and in the preview.
+- Cancelling the admin token prompt of the editor or the history asked again forever.
+### Removed
+- The optional Home Assistant integration (`custom_components/wizard4all`, HACS). It added nothing a user could see in
+  ingress mode and made the setup confusing. Wizard4All is a separate server; inside Home Assistant it is shown with a
+  [hass_ingress](https://github.com/lovelylain/hass_ingress) panel, and notification links are written with a template:
+  `/<panel>?index={{ '/?w=<wizard>' | urlencode }}`. If you installed it: delete the integration entry, then remove it in HACS.
+### Changed
+- [Home Assistant guide](docs/home-assistant.md) rewritten as a step-by-step tutorial with a check after every step
+  (English and Spanish).
+
 ## [0.2.0] - 2026-12-12
 ### Added
 - **Call history** page (`/history`, also the editor's History tab): filterable table (wizard, type, result, date range,

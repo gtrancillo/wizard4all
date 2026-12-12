@@ -34,10 +34,22 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     store = WizardStore(data / "wizards")
     editor_on = os.environ.get("WIZARD4ALL_EDITOR", "1") != "0"
     admin_token = os.environ.get("WIZARD4ALL_ADMIN_TOKEN", "")
+    # Trusted proxy headers. WIZARD4ALL_ADMIN_GROUP: a user whose X-Remote-User-Groups contains it may use the editor
+    # (the Home Assistant add-on sets "system-admin"; Supervisor's ingress sets that header and strips it from clients).
+    admin_group = os.environ.get("WIZARD4ALL_ADMIN_GROUP", "").strip()
+    # WIZARD4ALL_ALLOW_FROM: comma-separated client IPs allowed at all (e.g. the ingress proxy); empty = anyone.
+    allow_from = {x.strip() for x in os.environ.get("WIZARD4ALL_ALLOW_FROM", "").split(",") if x.strip()}
     allow_commands = os.environ.get("WIZARD4ALL_ALLOW_COMMANDS", "0") == "1"
     journal = Journal(data / "history.jsonl")
 
     app = FastAPI(title="Wizard4All", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+
+    if allow_from:
+        @app.middleware("http")
+        async def only_from(request: Request, call_next):
+            if (request.client.host if request.client else "") not in allow_from:
+                return JSONResponse({"detail": "forbidden"}, status_code=403)
+            return await call_next(request)
 
     @app.exception_handler(Exception)
     async def any_error(request: Request, exc: Exception):   # never answer with a plain-text 500
@@ -49,11 +61,21 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     def tz() -> Optional[str]:
         return load_config(data / "config.yaml").timezone or os.environ.get("TZ") or None
 
-    def admin(x_admin_token: str = Header(default="")):
+    def in_admin_group(request: Request) -> bool:
+        groups = request.headers.get("x-remote-user-groups", "")
+        return bool(admin_group) and admin_group in {g.strip() for g in groups.split(",")}
+
+    def admin(request: Request, x_admin_token: str = Header(default="")):
         if not editor_on:
             raise HTTPException(404, "editor disabled")
-        if admin_token and not hmac.compare_digest(x_admin_token.encode(), admin_token.encode()):
-            raise HTTPException(401, "admin token required")
+        if admin_group and in_admin_group(request):
+            return
+        if admin_token:
+            if not hmac.compare_digest(x_admin_token.encode(), admin_token.encode()):
+                raise HTTPException(401, "admin token required")
+            return
+        if admin_group:
+            raise HTTPException(403, "only Home Assistant administrators can open the editor and the history")
 
     def load_or_404(wid: str) -> Wizard:
         try:
@@ -71,8 +93,11 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return {"ok": True, "version": __version__}
 
     @app.get("/api/info")
-    async def info():
-        return {"version": __version__, "editor": editor_on, "admin_token_required": bool(admin_token),
+    async def info(request: Request):
+        # editor: whether this visitor gets the editor/history links (a non-admin behind the add-on does not)
+        can_edit = editor_on and (not admin_group or bool(admin_token) or in_admin_group(request))
+        return {"version": __version__, "editor": can_edit, "admin_token_required": bool(admin_token),
+                "admin_group_required": bool(admin_group),
                 "commands_allowed": allow_commands}
 
     @app.get("/api/wizards")
@@ -103,8 +128,10 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         return make_context(answers, tz(), c.state_fn(), {"wizard": {"id": wid, "user": user}})
 
     def user_of(request: Request) -> str:
-        """Who is answering, when a proxy says so (hass_ingress: headers: {X-Remote-User: $username})."""
-        return request.headers.get("x-remote-user", "")[:120]
+        """Who is answering, when a proxy says so (hass_ingress: headers: {X-Remote-User: $username};
+        Home Assistant add-on ingress: X-Remote-User-Name)."""
+        h = request.headers
+        return (h.get("x-remote-user") or h.get("x-remote-user-name") or "")[:120]
 
     def answers_or_400(w: Wizard, raw: dict) -> dict:
         try:
@@ -112,12 +139,12 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         except AnswerError as e:
             raise HTTPException(400, {"errors": [{"path": k, "message": v} for k, v in e.errors.items()]})
 
-    def render_summary(w: Wizard, wid: str, answers: dict, lang: str) -> str:
+    def render_summary(w: Wizard, wid: str, answers: dict, lang: str, user: str = "") -> str:
         tpl = tr(w.summary, lang)
         if not tpl:
             return ""
         try:
-            return str(render_str(tpl, ctx_for(w, wid, answers)))
+            return str(render_str(tpl, ctx_for(w, wid, answers, user=user)))
         except Exception as e:  # noqa: BLE001
             return f"(summary error: {e})"
 
@@ -125,7 +152,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     async def preview(wid: str, request: Request, lang: str = "en"):
         w = load_or_404(wid)
         answers = answers_or_400(w, (await request.json()).get("answers", {}))
-        return {"summary": render_summary(w, wid, answers, lang)}
+        return {"summary": render_summary(w, wid, answers, lang, user_of(request))}
 
     @app.post("/api/wizards/{wid}/submit")
     async def submit(wid: str, request: Request, lang: str = "en"):
@@ -151,7 +178,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
                 entry["reads"] = c.reads
             body = {"ok": ok, "message": tr(w.done_message, lang) or "", "results": public_results(results)}
             if ok and not w.confirm:   # no confirm screen: show what was done on the final screen instead
-                body["summary"] = entry["summary"] = render_summary(w, wid, answers, lang)
+                body["summary"] = entry["summary"] = render_summary(w, wid, answers, lang, user)
         except Exception as e:  # noqa: BLE001 - logged and answered as JSON, never a bare 500
             entry.update(ok=False, error=describe(e))
             body = {"ok": False, "message": "", "error": describe(e), "results": []}

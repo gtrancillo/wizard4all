@@ -70,3 +70,53 @@ def test_preview_stays_in_view_while_scrolling(page):
 def test_icons_are_svg_not_emoji(page):
     assert page.locator("#del svg").count() == 1
     assert page.locator('#tab-b [data-act="rm"] svg').count() > 0
+
+
+# ---------------------------------------------------------------- inside Home Assistant panels (same-origin iframe)
+@pytest.fixture()
+def ha(base):
+    """A fake Home Assistant at http://ha.test: panel pages hold an iframe whose /api/(hassio_)ingress/tok/… requests
+    are passed to the real server, like Supervisor's ingress and hass_ingress do. Returns (page, settings):
+    settings["tail"] is the server page the panel's iframe loads (default: the wizard list)."""
+    with pw.sync_playwright() as p:
+        try:
+            br = p.chromium.launch()
+        except Exception as e:
+            pytest.skip(f"chromium unavailable: {e}")
+        pg = br.new_page(viewport={"width": 1300, "height": 800})
+        frames = {"/0bae2000_wizard4all": "/api/hassio_ingress/tok/", "/w4a": "/api/ingress/tok/"}
+        settings = {"tail": ""}
+
+        def handle(route):
+            url = route.request.url[len("http://ha.test"):]
+            path = url.split("?")[0]
+            for prefix in ("/api/hassio_ingress/tok/", "/api/ingress/tok/"):
+                if path.startswith(prefix):
+                    r = route.fetch(url=base + "/" + url[len(prefix):])
+                    return route.fulfill(response=r)
+            src = frames[path] + settings["tail"]
+            route.fulfill(content_type="text/html", body=f'<html><body style="margin:0"><iframe id="f" src="{src}" style="width:100%;height:780px;border:0"></iframe></body></html>')
+        pg.route("http://ha.test/**", handle)
+        yield pg, settings
+        br.close()
+
+
+def test_addon_panel_link_opens_the_wizard_once(ha):
+    ha, _ = ha
+    ha.goto("http://ha.test/0bae2000_wizard4all?w=hello&lang=es")
+    f = ha.frame_locator("#f")
+    f.locator("text=¿Cómo te llamás?").wait_for()
+    assert ha.evaluate("location.search") == ""          # consumed: back to the list does not reopen it
+
+
+def test_editor_shows_the_notification_link_for_each_kind_of_panel(ha):
+    ha, settings = ha
+    settings["tail"] = "editor?id=hello"
+    ha.goto("http://ha.test/0bae2000_wizard4all")
+    link = ha.frame_locator("#f").locator("input[data-link]")
+    link.wait_for()
+    assert link.input_value() == "/0bae2000_wizard4all?w=hello"
+    ha.goto("http://ha.test/w4a")
+    link = ha.frame_locator("#f").locator("input[data-link]")
+    link.wait_for()
+    assert link.input_value() == "/w4a?index=%2F%3Fw%3Dhello"

@@ -28,7 +28,7 @@
 
   async function api(path, opt = {}) {
     const r = await fetch('api/' + path, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Admin-Token': TOKEN } });
-    if (r.status === 401) { TOKEN = prompt('Admin token') || ''; sessionStorage.setItem('wz_tok', TOKEN); return api(path, opt); }
+    if (r.status === 401) { const t = prompt('Admin token'); if (t === null) throw Object.assign(new Error('admin token required'), { errors: [{ path: '', message: 'admin token required' }] }); TOKEN = t; sessionStorage.setItem('wz_tok', TOKEN); return api(path, opt); }
     const text = await r.text(); let j;
     try { j = JSON.parse(text); } catch (e) { throw new Error(`HTTP ${r.status}: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)}`); }
     if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail));

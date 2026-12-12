@@ -1,8 +1,6 @@
 # 🧙 Wizard4All
 
 [![tests](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml)
-[![hacs](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml)
-[![HACS: Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
 
 **Wizards de varios pasos definidos en YAML, con un editor visual sin código.** Pantallas de verdad en el celular en
@@ -43,18 +41,23 @@ termina en una sola acción. Comparación con otras herramientas: [docs/es/alter
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Editor visual con vista previa en vivo"></p>
 
-## Recomendado con Home Assistant: detrás de su ingress
+## Con Home Assistant: un panel en el menú lateral, detrás de su login
 ```
-celular ──▶ Home Assistant (login, tu acceso remoto de siempre) ──▶ panel de hass_ingress ──▶ Wizard4All (solo red local) ──▶ scripts de HA
+celular ──▶ Home Assistant (login, tu acceso remoto de siempre) ──▶ panel del menú (complemento o hass_ingress) ──▶ Wizard4All ──▶ scripts de HA
 ```
 Sin un segundo túnel, sin puertos abiertos, y nadie llega a los wizards sin iniciar sesión en Home Assistant. Los
-enlaces de las notificaciones abren el wizard dentro de la app de Home Assistant. Paso a paso:
-**[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
+enlaces de las notificaciones abren el wizard dentro de la app de Home Assistant.
 
-1. Corré el servidor en tu red local (Docker, abajo) con el token de un usuario **no administrador** de HA.
-2. Agregá un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress) que apunte a él.
-3. Instalá este repositorio en HACS (repositorio personalizado, tipo *Integración*) y agregá la integración
-   **Wizard4All** en modo *ingress*: `wizard4all.get_url` arma los enlaces para tus notificaciones.
+- **Home Assistant OS / Supervised: instalá el complemento** (5 minutos, nada que configurar):
+
+  [![Agregar el repositorio a mi Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fgtrancillo%2Fwizard4all)
+
+  → instalá **Wizard4All**, activá *Mostrar en la barra lateral*, iniciá. Solo los administradores ven el editor.
+- **Home Assistant Container / Core:** corré la imagen Docker al lado de Home Assistant y mostrala en el menú lateral
+  con un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress).
+
+Después un script de HA recibe las respuestas, y una notificación abre el wizard con el **Link** que muestra el
+editor. Paso a paso, con una comprobación en cada paso: **[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
 
 ## Inicio rápido
 ```bash
@@ -90,7 +93,7 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 | | Español | English |
 |---|---|---|
 | Instalación, Docker, variables de entorno | [instalación](docs/es/installation.md) | [installation](docs/installation.md) |
-| Home Assistant (ingress, token, notificaciones, integración) | [home-assistant](docs/es/home-assistant.md) | [home-assistant](docs/home-assistant.md) |
+| Home Assistant, paso a paso (panel, token, script, notificaciones) | [home-assistant](docs/es/home-assistant.md) | [home-assistant](docs/home-assistant.md) |
 | Destinos e integraciones (HA, webhooks, Node-RED, n8n, MQTT, comandos) | [destinos](docs/es/destinations.md) | [destinations](docs/destinations.md) |
 | Referencia YAML | [referencia YAML](docs/es/yaml-reference.md) | [yaml-reference](docs/yaml-reference.md) |
 | Editor e historial de llamados | [editor e historial](docs/es/editor-and-history.md) | [editor-and-history](docs/editor-and-history.md) |
@@ -102,9 +105,8 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 [Changelog](CHANGELOG.md) · [Cómo contribuir](CONTRIBUTING.md) · [Política de seguridad](SECURITY.md)
 
 ## Estado
-Versión 0.2.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
-incluidos tests en navegador; la integración de Home Assistant se prueba contra un núcleo real de Home Assistant.
-Comentarios e issues son bienvenidos.
+Versión 0.3.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
+incluidos tests en navegador. Comentarios e issues son bienvenidos.
 
 ## Licencia
 [MIT](LICENSE) © Gonzalo Trancillo

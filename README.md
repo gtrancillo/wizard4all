@@ -1,8 +1,6 @@
 # 🧙 Wizard4All
 
 [![tests](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml)
-[![hacs](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml)
-[![HACS: Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Multi-step wizards defined in YAML, with a no-code visual editor.** Real screens on the phone instead of chains of
@@ -42,17 +40,23 @@ Comparison with other tools: [docs/alternatives.md](docs/alternatives.md).
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Visual editor with live preview"></p>
 
-## Recommended with Home Assistant: behind its ingress
+## With Home Assistant: a sidebar panel, behind its login
 ```
-phone ──▶ Home Assistant (login, your usual remote access) ──▶ hass_ingress panel ──▶ Wizard4All (LAN only) ──▶ HA scripts
+phone ──▶ Home Assistant (login, your usual remote access) ──▶ sidebar panel (add-on or hass_ingress) ──▶ Wizard4All ──▶ HA scripts
 ```
 No second tunnel, no open port, and nobody reaches the wizards without logging in to Home Assistant. Notification
-links open the wizard inside the Home Assistant app. Step by step: **[docs/home-assistant.md](docs/home-assistant.md)**.
+links open the wizard inside the Home Assistant app.
 
-1. Run the server on your LAN (Docker below) with a token of a **non-admin** HA user.
-2. Add a [hass_ingress](https://github.com/lovelylain/hass_ingress) panel pointing to it.
-3. Install this repository in HACS (custom repository, type *Integration*) and add the **Wizard4All** integration in
-   *ingress* mode: `wizard4all.get_url` builds the links for your notifications.
+- **Home Assistant OS / Supervised: install the add-on** (5 minutes, nothing to configure):
+
+  [![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fgtrancillo%2Fwizard4all)
+
+  → install **Wizard4All**, turn on *Show in sidebar*, start. Only administrators see the editor.
+- **Home Assistant Container / Core:** run the Docker image next to Home Assistant and show it in the sidebar with a
+  [hass_ingress](https://github.com/lovelylain/hass_ingress) panel.
+
+Then a script in HA receives the answers, and a notification opens the wizard with the **Link** the editor shows.
+Step by step, with a check after every step: **[docs/home-assistant.md](docs/home-assistant.md)**.
 
 ## Quick start
 ```bash
@@ -88,7 +92,7 @@ Open it at `/?w=<file name without .yaml>`. Full reference: [docs/yaml-reference
 | | English | Español |
 |---|---|---|
 | Installation, Docker, environment variables | [installation](docs/installation.md) | [instalación](docs/es/installation.md) |
-| Home Assistant (ingress, token, notifications, integration) | [home-assistant](docs/home-assistant.md) | [home-assistant](docs/es/home-assistant.md) |
+| Home Assistant, step by step (panel, token, script, notifications) | [home-assistant](docs/home-assistant.md) | [home-assistant](docs/es/home-assistant.md) |
 | Destinations and integrations (HA, webhooks, Node-RED, n8n, MQTT, commands) | [destinations](docs/destinations.md) | [destinos](docs/es/destinations.md) |
 | YAML reference | [yaml-reference](docs/yaml-reference.md) | [referencia YAML](docs/es/yaml-reference.md) |
 | Editor and call history | [editor-and-history](docs/editor-and-history.md) | [editor e historial](docs/es/editor-and-history.md) |
@@ -100,8 +104,8 @@ Open it at `/?w=<file name without .yaml>`. Full reference: [docs/yaml-reference
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ## Status
-Version 0.2.0. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
-including browser tests; the Home Assistant integration is tested against a real Home Assistant core. Feedback and
+Version 0.3.0. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
+including browser tests. Feedback and
 issues are welcome.
 
 ## License

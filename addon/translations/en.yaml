@@ -1,0 +1,6 @@
+configuration:
+  allow_commands:
+    name: Allow "command" destinations
+    description: >-
+      Lets wizards run programs inside the add-on container. Off by default; you do not need it to call Home Assistant
+      scripts.

@@ -56,6 +56,8 @@ wizard4all validate data/wizards/*.yaml
 | `WIZARD4ALL_EDITOR` | `1` | `0` apaga el editor, el historial y la API de administración |
 | `WIZARD4ALL_ALLOW_COMMANDS` | `0` | `1` permite destinos `command` (ejecutar programas locales) |
 | `WIZARD4ALL_SEED` | `/seed` en Docker | Carpeta que se copia a una carpeta de datos vacía al arrancar |
+| `WIZARD4ALL_ADMIN_GROUP` | vacío | Los usuarios cuya cabecera `X-Remote-User-Groups` incluye este grupo pueden usar el editor y el historial (el complemento pone `system-admin`). Solo es seguro detrás de un proxy que ponga esa cabecera |
+| `WIZARD4ALL_ALLOW_FROM` | vacío | Direcciones de cliente permitidas, separadas por comas; vacío = cualquiera (el complemento solo permite el proxy de ingress) |
 | `TZ` | | Zona horaria de `now()` si `config.yaml` no define `timezone` |
 | cualquier otra | | Se usa desde `config.yaml` como `${NOMBRE}` o `${NOMBRE:-defecto}`, por ejemplo `HA_TOKEN` |
 
@@ -78,4 +80,4 @@ HA, `location /wizards/` en nginx…). El proxy recomendado es el propio Home As
 wizards **no tienen login**: agregá autenticación en el proxy.
 
 ## Chequeo de salud
-`GET /healthz` → `{"ok": true, "version": "…"}` (lo usan el `HEALTHCHECK` de Docker y la integración de HA).
+`GET /healthz` → `{"ok": true, "version": "…"}` (lo usa el `HEALTHCHECK` de Docker).

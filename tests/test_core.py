@@ -341,3 +341,46 @@ def test_reserved_field_ids_and_lang_is_sanitized(tmp_path):
         Wizard.model_validate({"title": "T", "steps": [{"id": "a", "fields": [{"id": "state", "type": "text"}]}]})
     html = TestClient(create_app(str(tmp_path))).get("/").text
     assert "pickLang" in html and "qs.get('lang') ||" not in html
+
+
+def test_admin_group_user_header_and_allowed_clients(tmp_path, monkeypatch):
+    # behind the Home Assistant add-on: Supervisor's ingress sends the user's groups; admins carry "system-admin"
+    monkeypatch.setenv("WIZARD4ALL_ADMIN_GROUP", "system-admin")
+    c = TestClient(create_app(str(tmp_path)))
+    admin = {"X-Remote-User-Groups": "system-admin,system-users", "X-Remote-User-Name": "ana"}
+    user = {"X-Remote-User-Groups": "system-users", "X-Remote-User-Name": "bob"}
+    assert c.get("/api/admin/schema", headers=admin).status_code == 200
+    r = c.get("/api/admin/schema", headers=user)
+    assert r.status_code == 403 and "administrators" in r.json()["detail"]
+    assert c.get("/api/admin/schema").status_code == 403
+    assert c.get("/api/info", headers=admin).json()["editor"] is True
+    assert c.get("/api/info", headers=user).json()["editor"] is False
+    # the user name of Supervisor's ingress is logged and reaches templates like hass_ingress' X-Remote-User
+    (tmp_path / "wizards" / "u.yaml").write_text(
+        "title: U\nconfirm: false\nsummary: '{{ wizard.user }}'\nsteps: [{id: a, fields: [{id: x, type: text}]}]\n", encoding="utf-8")
+    log_id = c.post("/api/wizards/u/submit", json={"answers": {}}, headers=user).json()["log_id"]
+    entry = c.get(f"/api/admin/history/{log_id}", headers=admin).json()
+    assert entry["user"] == "bob" and entry["summary"] == "bob"
+    # WIZARD4ALL_ALLOW_FROM: only the ingress proxy may connect (TestClient's client is "testclient")
+    monkeypatch.setenv("WIZARD4ALL_ALLOW_FROM", "172.30.32.2")
+    assert TestClient(create_app(str(tmp_path))).get("/api/wizards").status_code == 403
+    monkeypatch.setenv("WIZARD4ALL_ALLOW_FROM", "172.30.32.2,testclient")
+    assert TestClient(create_app(str(tmp_path))).get("/api/wizards").status_code == 200
+
+
+def test_addon_files_are_consistent():
+    import pathlib, re
+    root = pathlib.Path(__file__).resolve().parents[1]
+    cfg = yaml.safe_load((root / "addon" / "config.yaml").read_text(encoding="utf-8"))
+    version = re.search(r'^version = "(.+)"', (root / "pyproject.toml").read_text(), re.M).group(1)
+    assert cfg["version"] == version, "addon/config.yaml version must match pyproject.toml"
+    assert f"ghcr.io/gtrancillo/wizard4all:{version}" in (root / "addon" / "Dockerfile").read_text()
+    assert cfg["ingress"] and cfg["ingress_port"] == 8099 and cfg["homeassistant_api"] and "ports" not in cfg
+    assert set(cfg["options"]) == set(cfg["schema"])
+    for lang in ("en", "es"):
+        tr = yaml.safe_load((root / "addon" / "translations" / f"{lang}.yaml").read_text(encoding="utf-8"))
+        assert set(tr["configuration"]) == set(cfg["options"])
+    seed = yaml.safe_load((root / "addon" / "seed-config.yaml").read_text(encoding="utf-8"))
+    assert seed["connections"]["ha"] == {"type": "homeassistant", "url": "http://supervisor/core",
+                                         "token": "${SUPERVISOR_TOKEN}"}
+    assert yaml.safe_load((root / "repository.yaml").read_text())["url"] == cfg["url"]

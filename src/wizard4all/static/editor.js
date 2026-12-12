@@ -3,7 +3,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = Wizard4All.esc;
   const UI = {
-    en: { general: 'General', steps: 'Steps', dest: 'Destinations (on submit)', addStep: '＋ Step', addField: '＋ Field', addAct: '＋ Destination', title: 'Title', emoji: 'Emoji', accent: 'Color', desc: 'Description', submit: 'Submit button', done: 'Done message', summary: 'Summary (template)', showIf: 'Show only if…', noCond: 'Always shown', addCond: '＋ condition', saved: 'Saved', type: 'Type', label: 'Label', hint: 'Hint', required: 'Required', def: 'Default value', defTpl: 'Default (template)', min: 'Min', max: 'Max', step: 'Step', unit: 'Unit', options: 'Options', addOpt: '＋ option', fieldId: 'Field id', stepId: 'Step id', remove: 'Remove', conn: 'Connection', optional: '(optional)', showTitle: 'Show title on the page', confirmStep: 'Summary/confirm screen', preview: 'Live preview', del: 'Delete', up: 'Move up', down: 'Move down', pvStep: 'Preview this step', pvFull: 'Full wizard (all steps)', pvSummary: 'Summary screen', ignoreCond: 'Ignore conditions', paused: 'Preview paused until this is fixed:', save: 'Save', previewBtn: 'Preview', translations: 'Translations', oneLang: 'Single language', delWiz: 'Delete wizard', history: 'History', saveHistory: 'Keep history', text: 'Text', regex: 'Pattern (regex)', eg: 'e.g.', value: 'value', on: 'on', yes: 'yes', no: 'no',
+    en: { general: 'General', steps: 'Steps', dest: 'Destinations (on submit)', addStep: '＋ Step', addField: '＋ Field', addAct: '＋ Destination', title: 'Title', emoji: 'Emoji', accent: 'Color', desc: 'Description', submit: 'Submit button', done: 'Done message', summary: 'Summary (template)', showIf: 'Show only if…', noCond: 'Always shown', addCond: '＋ condition', saved: 'Saved', type: 'Type', label: 'Label', hint: 'Hint', required: 'Required', def: 'Default value', defTpl: 'Default (template)', min: 'Min', max: 'Max', step: 'Step', unit: 'Unit', options: 'Options', addOpt: '＋ option', fieldId: 'Field id', stepId: 'Step id', remove: 'Remove', conn: 'Connection', optional: '(optional)', showTitle: 'Show title on the page', link: 'Link', linkHint: 'Opens this wizard: use it in notifications (clickAction / url / uri).', confirmStep: 'Summary/confirm screen', preview: 'Live preview', del: 'Delete', up: 'Move up', down: 'Move down', pvStep: 'Preview this step', pvFull: 'Full wizard (all steps)', pvSummary: 'Summary screen', ignoreCond: 'Ignore conditions', paused: 'Preview paused until this is fixed:', save: 'Save', previewBtn: 'Preview', translations: 'Translations', oneLang: 'Single language', delWiz: 'Delete wizard', history: 'History', saveHistory: 'Keep history', text: 'Text', regex: 'Pattern (regex)', eg: 'e.g.', value: 'value', on: 'on', yes: 'yes', no: 'no',
       condJson: 'Compound condition all / any / not (JSON)', op_equals: 'is', op_not_equals: 'is not', op_in: 'is one of', op_not_in: 'is none of', op_gt: 'greater than', op_lt: 'less than', op_truthy: 'has a value (yes/no)',
       defFrom: 'Default from (connection)', attribute: 'attribute', name: 'Name', headers: 'Headers', body: 'Body', format: 'Format', retries: 'Retries', data: 'Data', topic: 'Topic', payload: 'Payload', retain: 'retain',
       emptyJson: '(empty = all answers as JSON)', emptyVars: '(empty = all answers as variables)', argLine: 'one argument per line', cmdOff: '⚠ command actions are disabled on this server (WIZARD4ALL_ALLOW_COMMANDS=1)',
@@ -11,7 +11,7 @@
       ty_text: 'text', ty_textarea: 'long text', ty_number: 'number', ty_slider: 'slider', ty_toggle: 'switch', ty_select: 'list', ty_chips: 'chips (one)', ty_multichips: 'chips (several)', ty_buttons: 'big buttons', ty_date: 'date', ty_time: 'time', ty_info: 'info',
       fieldWord: 'Field', optWord: 'Option', stepWord: 'Step', nameWord: 'Name', newId: 'ID (lowercase letters, digits, - _):', discard: 'Discard unsaved changes?', delQ: 'Delete', dryNote: 'Dry-run: the send button shows what would be sent, without sending.',
       newBtn: '＋ New', tabBuilder: 'Builder', tabYaml: 'YAML', tabHistory: 'History', yApply: 'Apply to builder', ySave: 'Save YAML as is', close: 'Close', open: 'Open', screen: 'Screen to preview' },
-    es: { general: 'General', steps: 'Pasos', dest: 'Destinos (al enviar)', addStep: '＋ Paso', addField: '＋ Campo', addAct: '＋ Destino', title: 'Título', emoji: 'Emoji', accent: 'Color', desc: 'Descripción', submit: 'Botón de envío', done: 'Mensaje final', summary: 'Resumen (plantilla)', showIf: 'Mostrar solo si…', noCond: 'Siempre visible', addCond: '＋ condición', saved: 'Guardado', type: 'Tipo', label: 'Etiqueta', hint: 'Ayuda', required: 'Obligatorio', def: 'Valor por defecto', defTpl: 'Defecto (plantilla)', min: 'Mín', max: 'Máx', step: 'Paso', unit: 'Unidad', options: 'Opciones', addOpt: '＋ opción', fieldId: 'Id del campo', stepId: 'Id del paso', remove: 'Quitar', conn: 'Conexión', optional: '(opcional)', showTitle: 'Mostrar título en la página', confirmStep: 'Pantalla de resumen/confirmación', preview: 'Vista previa en vivo', del: 'Eliminar', up: 'Subir', down: 'Bajar', pvStep: 'Ver este paso', pvFull: 'Wizard completo (todos los pasos)', pvSummary: 'Pantalla de resumen', ignoreCond: 'Ignorar condiciones', paused: 'Vista previa en pausa hasta corregir esto:', save: 'Guardar', previewBtn: 'Vista previa', translations: 'Traducciones', oneLang: 'Un solo idioma', delWiz: 'Eliminar wizard', history: 'Historial', saveHistory: 'Guardar historial', text: 'Texto', regex: 'Patrón (regex)', eg: 'ej.', value: 'valor', on: 'activado', yes: 'sí', no: 'no',
+    es: { general: 'General', steps: 'Pasos', dest: 'Destinos (al enviar)', addStep: '＋ Paso', addField: '＋ Campo', addAct: '＋ Destino', title: 'Título', emoji: 'Emoji', accent: 'Color', desc: 'Descripción', submit: 'Botón de envío', done: 'Mensaje final', summary: 'Resumen (plantilla)', showIf: 'Mostrar solo si…', noCond: 'Siempre visible', addCond: '＋ condición', saved: 'Guardado', type: 'Tipo', label: 'Etiqueta', hint: 'Ayuda', required: 'Obligatorio', def: 'Valor por defecto', defTpl: 'Defecto (plantilla)', min: 'Mín', max: 'Máx', step: 'Paso', unit: 'Unidad', options: 'Opciones', addOpt: '＋ opción', fieldId: 'Id del campo', stepId: 'Id del paso', remove: 'Quitar', conn: 'Conexión', optional: '(opcional)', showTitle: 'Mostrar título en la página', link: 'Link', linkHint: 'Abre este wizard: usalo en las notificaciones (clickAction / url / uri).', confirmStep: 'Pantalla de resumen/confirmación', preview: 'Vista previa en vivo', del: 'Eliminar', up: 'Subir', down: 'Bajar', pvStep: 'Ver este paso', pvFull: 'Wizard completo (todos los pasos)', pvSummary: 'Pantalla de resumen', ignoreCond: 'Ignorar condiciones', paused: 'Vista previa en pausa hasta corregir esto:', save: 'Guardar', previewBtn: 'Vista previa', translations: 'Traducciones', oneLang: 'Un solo idioma', delWiz: 'Eliminar wizard', history: 'Historial', saveHistory: 'Guardar historial', text: 'Texto', regex: 'Patrón (regex)', eg: 'ej.', value: 'valor', on: 'activado', yes: 'sí', no: 'no',
       condJson: 'Condición compuesta all / any / not (JSON)', op_equals: 'es igual a', op_not_equals: 'es distinto de', op_in: 'es uno de', op_not_in: 'no es ninguno de', op_gt: 'mayor que', op_lt: 'menor que', op_truthy: 'tiene valor (sí/no)',
       defFrom: 'Defecto desde (conexión)', attribute: 'atributo', name: 'Nombre', headers: 'Cabeceras', body: 'Cuerpo', format: 'Formato', retries: 'Reintentos', data: 'Datos', topic: 'Tópico', payload: 'Contenido', retain: 'retener',
       emptyJson: '(vacío = todas las respuestas como JSON)', emptyVars: '(vacío = todas las respuestas como variables)', argLine: 'un argumento por línea', cmdOff: '⚠ las acciones de comando están desactivadas en este servidor (WIZARD4ALL_ALLOW_COMMANDS=1)',
@@ -42,7 +42,7 @@
   async function api(path, opt = {}) {
     const r = await fetch('api/' + path, { ...opt, headers: { 'Content-Type': 'application/json', 'X-Admin-Token': TOKEN, ...(opt.headers || {}) } });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { TOKEN = prompt('Admin token') || ''; sessionStorage.setItem('wz_tok', TOKEN); return api(path, opt); }
+    if (r.status === 401) { const t = prompt('Admin token'); if (t === null) throw Object.assign(new Error('admin token required'), { errors: [{ path: '', message: 'admin token required' }] }); TOKEN = t; sessionStorage.setItem('wz_tok', TOKEN); return api(path, opt); }
     if (!r.ok) { const e = new Error('api'); e.errors = j.detail?.errors || [{ path: '', message: typeof j.detail === 'string' ? j.detail : r.statusText }]; throw e; }
     return j;
   }
@@ -120,6 +120,19 @@
     h += condEditor(p + '.show_if', t('showIf'));
     return h + `</div>`;
   }
+  // The address that opens a wizard, for notifications. Inside Home Assistant it is the panel's own address: the add-on
+  // panel reads ?w= from it, a hass_ingress panel takes the page in ?index=. Elsewhere it is this server's address.
+  function wizardLink(id) {
+    const q = '?w=' + encodeURIComponent(id);
+    try {
+      if (window.parent !== window) {
+        const p = window.parent.location.pathname;
+        if (location.pathname.startsWith('/api/hassio_ingress/')) return p + q;
+        if (location.pathname.startsWith('/api/ingress/')) return p + '?index=' + encodeURIComponent('/' + q);
+      }
+    } catch (e) { /* parent on another origin */ }
+    return location.origin + location.pathname.replace(/editor\/?$/, '') + q;
+  }
   function stepHtml(si) {
     const p = `steps.${si}`, s = M.steps[si];
     return `<div class="step" data-drag="steps" data-i="${si}">
@@ -170,6 +183,8 @@
     $('#tab-b').innerHTML = `
       <div class="panel"><h4>${t('general')}</h4>
         <div class="row"><label>ID</label><b style="flex:1">${esc(ID)}</b></div>
+        <div class="row"><label>${t('link')}</label><input readonly data-link value="${esc(wizardLink(ID))}" onclick="this.select()"></div>
+        <div class="hint2">${esc(t('linkHint'))}</div>
         <div class="row"><label>${t('title')}</label>${i18n('title')}</div>
         <div class="row"><label>${t('emoji')}</label>${txt('emoji')}<label>${t('accent')}</label><input type="color" data-p="accent" value="${esc(M.accent || '#4f9dff')}"></div>
         <div class="row"><label>${t('desc')}</label>${i18n('description')}</div>
