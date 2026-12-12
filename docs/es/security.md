@@ -19,7 +19,7 @@ Pueden crear wizards que llamen a cualquier servicio con los tokens del servidor
 ## Tokens y secretos
 - Los secretos van en variables de entorno referenciadas como `${VAR}` en `config.yaml`, nunca en los wizards.
 - Usá un token de Home Assistant de un usuario **no administrador** y solo de red local
-  ([detalles](home-assistant.md#2-darle-un-token-con-los-mínimos-permisos)). HA no puede limitar un usuario a algunas
+  ([detalles](home-assistant.md#paso-2--que-wizard4all-pueda-hablar-con-home-assistant-un-token)). HA no puede limitar un usuario a algunas
   entidades: un token no admin igual puede llamar a cualquier servicio.
 - Para enviar sin ningún token de HA, usá un disparador webhook de HA ([destinos](destinations.md#disparador-webhook-de-home-assistant)).
 

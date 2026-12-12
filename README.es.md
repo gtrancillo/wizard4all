@@ -1,8 +1,6 @@
 # 🧙 Wizard4All
 
 [![tests](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/tests.yml)
-[![hacs](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml/badge.svg)](https://github.com/gtrancillo/wizard4all/actions/workflows/hacs.yml)
-[![HACS: Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
 
 **Wizards de varios pasos definidos en YAML, con un editor visual sin código.** Pantallas de verdad en el celular en
@@ -43,18 +41,20 @@ termina en una sola acción. Comparación con otras herramientas: [docs/es/alter
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Editor visual con vista previa en vivo"></p>
 
-## Recomendado con Home Assistant: detrás de su ingress
+## Con Home Assistant: un panel en el menú lateral, detrás de su login
 ```
 celular ──▶ Home Assistant (login, tu acceso remoto de siempre) ──▶ panel de hass_ingress ──▶ Wizard4All (solo red local) ──▶ scripts de HA
 ```
 Sin un segundo túnel, sin puertos abiertos, y nadie llega a los wizards sin iniciar sesión en Home Assistant. Los
-enlaces de las notificaciones abren el wizard dentro de la app de Home Assistant. Paso a paso:
-**[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
+enlaces de las notificaciones abren el wizard dentro de la app de Home Assistant.
 
-1. Corré el servidor en tu red local (Docker, abajo) con el token de un usuario **no administrador** de HA.
-2. Agregá un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress) que apunte a él.
-3. Instalá este repositorio en HACS (repositorio personalizado, tipo *Integración*) y agregá la integración
-   **Wizard4All** en modo *ingress*: `wizard4all.get_url` arma los enlaces para tus notificaciones.
+Wizard4All es un servidor chico aparte (no una integración de HACS); unos 20 minutos de cero a una notificación que
+abre un wizard, con una comprobación en cada paso: **[docs/es/home-assistant.md](docs/es/home-assistant.md)**.
+
+1. Corré Wizard4All con Docker en tu red, con el token de un usuario **no administrador** de HA.
+2. Mostralo en el menú lateral con un panel de [hass_ingress](https://github.com/lovelylain/hass_ingress) (desde HACS).
+3. Un script de HA recibe las respuestas; una notificación abre el wizard con
+   `/<panel>?index={{ '/?w=<wizard>' | urlencode }}`.
 
 ## Inicio rápido
 ```bash
@@ -90,7 +90,7 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 | | Español | English |
 |---|---|---|
 | Instalación, Docker, variables de entorno | [instalación](docs/es/installation.md) | [installation](docs/installation.md) |
-| Home Assistant (ingress, token, notificaciones, integración) | [home-assistant](docs/es/home-assistant.md) | [home-assistant](docs/home-assistant.md) |
+| Home Assistant, paso a paso (panel, token, script, notificaciones) | [home-assistant](docs/es/home-assistant.md) | [home-assistant](docs/home-assistant.md) |
 | Destinos e integraciones (HA, webhooks, Node-RED, n8n, MQTT, comandos) | [destinos](docs/es/destinations.md) | [destinations](docs/destinations.md) |
 | Referencia YAML | [referencia YAML](docs/es/yaml-reference.md) | [yaml-reference](docs/yaml-reference.md) |
 | Editor e historial de llamados | [editor e historial](docs/es/editor-and-history.md) | [editor-and-history](docs/editor-and-history.md) |
@@ -103,8 +103,7 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 
 ## Estado
 Versión 0.2.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
-incluidos tests en navegador; la integración de Home Assistant se prueba contra un núcleo real de Home Assistant.
-Comentarios e issues son bienvenidos.
+incluidos tests en navegador. Comentarios e issues son bienvenidos.
 
 ## Licencia
 [MIT](LICENSE) © Gonzalo Trancillo

@@ -1,210 +1,286 @@
-# Wizard4All con Home Assistant
+# Wizard4All con Home Assistant — paso a paso
 
 🇬🇧 [Read in English](../home-assistant.md)
 
-Wizard4All es un servidor independiente. Home Assistant (HA) puede cumplir tres papeles, por separado o juntos:
+Esta guía te lleva de cero a "una notificación en el celular abre un wizard, respondo y Home Assistant hace algo".
+Seguí los pasos en orden; cada uno termina con una **✅ Comprobación** para saber que funcionó antes de seguir.
 
-1. **Destino**: las respuestas llaman a un script o servicio, o disparan un evento en HA.
-2. **Fuente de datos**: los valores por defecto y los textos leen estados de entidades (`state()`, `default_from`).
-3. **Dónde se muestran los wizards**: un panel en la barra lateral, y enlaces desde notificaciones del celular que abren un wizard.
+## Primero, la idea (1 minuto)
 
-## Configuración recomendada: detrás del ingress de Home Assistant
+Wizard4All es una **app chica aparte** (un servidor web). **No** se instala dentro de Home Assistant y no es una
+integración de HACS. Home Assistant y Wizard4All se hablan así:
 
 ```
- celular / navegador ──HTTPS──▶ Home Assistant ──(panel de hass_ingress, login de HA)──▶ servidor Wizard4All ──▶ API REST de HA ──▶ tus scripts
-                     (tu acceso remoto de siempre:          (solo en la red local, sin            (token de un usuario no admin)
-                      Nabu Casa, proxy inverso, túnel)        puertos abiertos a Internet)
+  📱 notificación ──toque──▶ app de Home Assistant ──(panel del menú lateral, ya logueado)──▶ Wizard4All muestra el wizard
+                                                                                               │ tocás "Enviar"
+  🏠 Home Assistant ejecuta tu script con las respuestas ◀────────────────────────────────────┘
 ```
 
-Por qué así:
+- **Ves los wizards dentro de Home Assistant**, como un ítem del menú lateral, gracias a una integración gratuita y
+  chica llamada **Ingress** ([hass_ingress](https://github.com/lovelylain/hass_ingress), se instala desde HACS).
+- **Nadie puede abrir tus wizards sin loguearse en Home Assistant**, porque solo se llega a ellos a través de HA.
+- **Sin túnel nuevo ni puertos nuevos abiertos a Internet**: si ya entrás a Home Assistant desde afuera (Nabu Casa,
+  reverse proxy, túnel de Cloudflare…), los wizards vienen incluidos.
+- Al tocar **Enviar**, Wizard4All llama a un **script de Home Assistant** con tus respuestas. El script hace el trabajo
+  real (prender cosas, programar, notificar…).
 
-- **Nadie llega a los wizards sin iniciar sesión en Home Assistant.** Las pantallas de los wizards no tienen login
-  propio; la integración [hass_ingress](https://github.com/lovelylain/hass_ingress) las sirve a través de la sesión
-  autenticada de HA.
-- **Sin un segundo túnel ni puertos abiertos.** Reutilizás el acceso remoto que ya tenés para HA (Nabu Casa, proxy
-  inverso, túnel de Cloudflare…). El puerto de Wizard4All queda en tu red local.
-- Los enlaces de las notificaciones abren el wizard **dentro de la app de Home Assistant**, con la sesión iniciada.
-- Todas las páginas y llamadas de Wizard4All usan rutas relativas: no hay que configurar nada para el prefijo de ruta.
+Necesitás:
 
-### 1. Levantar el servidor
-Corrilo en cualquier equipo de tu red al que HA llegue (ver [instalación](installation.md)): Docker en el mismo equipo
-que HA, un NAS, una Raspberry Pi… Home Assistant OS no corre contenedores arbitrarios y todavía no hay complemento
-(add-on), así que con HA OS corré el servidor en otro equipo. **No publiques su puerto en Internet.**
+| Qué | Para qué |
+|---|---|
+| Home Assistant con la app en el celular | Para recibir notificaciones y abrir los wizards |
+| [HACS](https://hacs.xyz) | Para instalar la integración *Ingress* |
+| Una máquina de tu red que pueda correr **Docker** | Para correr Wizard4All (ver paso 1) |
 
-### 2. Darle un token con los mínimos permisos
-Wizard4All solo lee estados (`GET /api/states/<entidad>`) y llama a `script.turn_on` o servicios. Las dos cosas
-funcionan con un usuario **no administrador**, así que no uses un token de administrador:
+## Paso 1 — Correr Wizard4All
 
-1. *Ajustes → Personas → Usuarios → Agregar usuario*, por ejemplo `wizard4all`: **Administrador** desactivado,
-   **Solo puede iniciar sesión desde la red local** activado (su token se rechaza desde fuera de tu red; el servidor
-   le habla a HA por la red local, así que no te cuesta nada).
-2. Iniciá sesión una vez con ese usuario, *Perfil → Seguridad → Tokens de acceso de larga duración → Crear token*.
-3. Pasalo al servidor como variable de entorno y referencialo en `data/config.yaml`:
+Dónde correrlo depende de cómo instalaste Home Assistant (*Ajustes → Acerca de → Tipo de instalación*):
+
+| Tu instalación | Dónde correr Wizard4All |
+|---|---|
+| **Home Assistant Container** (Docker) o **Core** | En la misma máquina, al lado de Home Assistant |
+| **Home Assistant OS** / **Supervised** | En otra máquina de tu red siempre encendida: NAS, Raspberry Pi, mini PC… (todavía no hay add-on) |
+
+En esa máquina creá una carpeta, por ejemplo `wizard4all`, y adentro un archivo `docker-compose.yml`:
+
+```yaml
+services:
+  wizard4all:
+    image: ghcr.io/gtrancillo/wizard4all:latest
+    container_name: wizard4all
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./data:/data                     # acá viven tus wizards y la configuración
+    environment:
+      TZ: America/Argentina/Buenos_Aires # tu zona horaria
+      HA_URL: http://192.168.1.10:8123   # tu Home Assistant, por IP (el paso 2 lo explica)
+      HA_TOKEN: ""                       # se completa en el paso 2
+      WIZARD4ALL_ADMIN_TOKEN: "cambiame-por-un-texto-largo-al-azar"   # contraseña del editor y del historial
+```
+
+Arrancalo desde esa carpeta:
+
+```bash
+docker compose up -d
+```
+
+El primer arranque crea `data/` con wizards de ejemplo.
+
+**✅ Comprobación:** desde una compu de tu red abrí `http://<IP de esa máquina>:8099`. Ves una lista de wizards
+(*Hello*, *Pizza*, *Reminder*…). Abrí *Reminder* y recorrelo: funciona sin Home Assistant.
+
+> No abras el puerto 8099 en el router. Vas a entrar a Wizard4All a través de Home Assistant (paso 3).
+
+## Paso 2 — Que Wizard4All pueda hablar con Home Assistant (un token)
+
+Wizard4All necesita un **token** (una llave) para ejecutar tus scripts. Creá un usuario aparte con **pocos permisos**,
+en vez de usar tu cuenta de administrador:
+
+1. *Ajustes → Personas →* pestaña *Usuarios* → **Agregar usuario**.
+   - Nombre: `wizard4all`
+   - **Solo puede iniciar sesión desde la red local**: activado
+   - **Administrador**: desactivado
+2. Cerrá sesión y entrá como `wizard4all` (lo más fácil es una ventana privada del navegador).
+3. Tocá el nombre de usuario abajo a la izquierda (*Perfil*) → pestaña **Seguridad** → *Tokens de acceso de larga
+   duración* → **Crear token** → nombre `wizard4all` → **copialo** (se muestra una sola vez).
+4. Pegalo en `docker-compose.yml` como `HA_TOKEN: "eyJ…"` y revisá `HA_URL`: tiene que ser la **IP** de Home Assistant
+   con su puerto, vista desde la máquina de Wizard4All (`homeassistant.local` casi nunca funciona dentro de Docker).
+5. Aplicá el cambio: `docker compose up -d`
+
+Decile a Wizard4All que use esa conexión: abrí `data/config.yaml` (se creó en el paso 1) y reemplazá la línea
+`connections: {}` por:
+
+```yaml
+connections:
+  ha:
+    type: homeassistant
+    url: ${HA_URL}
+    token: ${HA_TOKEN}
+```
+
+y reiniciá: `docker compose restart`
+
+**✅ Comprobación:** abrí `http://<IP>:8099` → **Historial de llamados** (abajo de la página), escribí tu
+`WIZARD4ALL_ADMIN_TOKEN` cuando lo pida y tocá **Probar conexiones**. `ha` tiene que mostrar **✓ OK**. Si no, el
+mensaje dice por qué (IP equivocada, token incorrecto…); mirá [problemas frecuentes](troubleshooting.md).
+
+<details><summary>¿Qué puede hacer ese usuario? (mínimo privilegio)</summary>
+
+| Wizard4All usa | ¿Funciona con un usuario no admin? |
+|---|---|
+| Leer un estado (`state()`, `default_from`) | sí |
+| Ejecutar un script o un servicio (`script:`, `service:`) | sí |
+| Disparar un evento (`event:`) | **no, necesita admin** — usá un script |
+| *Probar conexiones* | sí |
+
+Home Assistant no tiene permisos por entidad: un usuario no admin igual puede ejecutar cualquier servicio sobre
+cualquier entidad, pero no puede cambiar tu configuración, ver logs ni crear usuarios. "Solo red local" hace que el
+token no sirva fuera de tu casa. Si no querés ningún token para enviar, usá un
+[disparador webhook](destinations.md#disparador-webhook-de-home-assistant) en vez de un script.
+</details>
+
+## Paso 3 — Mostrar Wizard4All en el menú lateral de Home Assistant
+
+1. **HACS** → buscá **Ingress** (de *lovelylain*) → **Descargar** → reiniciá Home Assistant
+   (*Ajustes → Sistema → ⏻ → Reiniciar*).
+2. Agregá un panel. Lo más fácil es por YAML: abrí `configuration.yaml` (add-on File editor / Studio Code Server, o la
+   carpeta `config` de tu contenedor) y agregá:
+
    ```yaml
-   connections:
-     ha:
-       type: homeassistant
-       url: ${HA_URL:-http://192.168.1.10:8123}   # HA visto DESDE el contenedor de Wizard4All
-       token: ${HA_TOKEN}
+   ingress:
+     wizards:                              # ← nombre del panel; queda como dirección /wizards
+       title: Wizards
+       icon: mdi:wizard-hat
+       url: http://192.168.1.20:8099       # ← Wizard4All tal como lo ve Home Assistant
+       headers:
+         X-Remote-User: $username          # opcional: el historial muestra quién respondió
    ```
-   `homeassistant.local` no suele resolverse dentro de Docker: mejor usá la IP.
 
-| Llamada a HA | Para qué | ¿Sirve un usuario no admin? |
-|---|---|---|
-| `GET /api/` | "Probar conexiones" en el historial | sí |
-| `GET /api/states/<entidad>` | `state()`, `default_from` | sí |
-| `POST /api/services/<dominio>/<servicio>` | destinos `script:` y `service:` | sí |
-| `POST /api/events/<evento>` | destino `event:` | **no, solo admin** |
+   (¿Preferís hacer clic? *Ajustes → Dispositivos y servicios → Agregar integración → Ingress* pide lo mismo: nombre,
+   título, URL, ícono.)
+3. Reiniciá Home Assistant.
 
-El límite a tener en cuenta: HA no tiene permisos por entidad, así que un usuario no admin igual puede llamar a
-**cualquier** servicio sobre cualquier entidad. No puede cambiar la configuración, leer logs, usar la API de plantillas
-ni escribir estados. Para enviar sin ningún token, usá como destino un **disparador webhook** de HA (ver
-[destinos](destinations.md#disparador-webhook-de-home-assistant)); el token queda solo para leer estados.
+**✅ Comprobación:** aparece **Wizards** en el menú lateral. Tocalo: ves la misma lista de wizards, ahora dentro de
+Home Assistant. La barra de direcciones muestra `https://<tu-home-assistant>/wizards`. Probalo también en la app del
+celular, incluso fuera de casa (con datos móviles).
 
-### 3. Agregar el panel de ingress
-Instalá **Ingress** desde HACS (`lovelylain/hass_ingress`), reiniciá HA y después:
+Anotá el nombre del panel (`wizards`): lo usan los links del paso 5.
 
-- **Desde la interfaz**: *Ajustes → Dispositivos y servicios → Agregar integración → Ingress → Local UI → Add ingress*:
-  identificador `wizard4all`, título `Wizard4All`, URL `http://192.168.1.20:8099` (el servidor Wizard4All tal como lo
-  alcanza HA), icono `mdi:wizard-hat`.
-- **En YAML** (`configuration.yaml`, después reiniciá o *Herramientas para desarrolladores → YAML → Ingress*):
-  ```yaml
-  ingress:
-    wizard4all:
-      title: Wizard4All
-      icon: mdi:wizard-hat
-      url: http://192.168.1.20:8099
-      headers:
-        X-Remote-User: $username     # opcional: quién respondió, en el historial y como {{ wizard.user }}
-  ```
+## Paso 4 — Un script que recibe las respuestas
 
-Abrí el panel: tenés que ver la lista de wizards. La barra de direcciones muestra `https://<tu-ha>/wizard4all`.
+El wizard de ejemplo **Reminder** pregunta "¿Listo, o aplazar por cuánto?". Hagamos que Home Assistant actúe según la
+respuesta.
 
-### 4. Instalar la integración Wizard4All (opcional pero práctica)
-Arma los enlaces que abren un wizard dentro de ese panel.
+**4a. El script en Home Assistant.** *Ajustes → Automatizaciones y escenas → Scripts → + Crear script → ⋮ → Editar en
+YAML*, pegá y guardá:
 
-1. HACS → ⋮ → *Repositorios personalizados* → `https://github.com/gtrancillo/wizard4all`, tipo *Integración* →
-   descargar → reiniciar HA.
-2. *Ajustes → Dispositivos y servicios → Agregar integración → Wizard4All*:
-   - **URL del servidor**: la misma del panel de ingress (`http://192.168.1.20:8099`); HA prueba `/healthz`.
-   - **Cómo se muestra**: *Ingress (recomendado)*.
-   - **Panel**: el identificador del ingress (`wizard4all`).
+```yaml
+alias: Respuesta del recordatorio (Wizard4All)
+mode: restart
+fields:                      # las respuestas llegan con estos nombres
+  reply: {description: "done, o vacío si se aplazó"}
+  snooze: {description: "5, 15, 30, 60 u other"}
+  mode: {description: "in / at (cuando snooze es other)"}
+  minutes: {description: "minutos (other + in)"}
+  at: {description: "HH:MM (other + at)"}
+sequence:
+  - if: "{{ reply == 'done' }}"
+    then:
+      - action: persistent_notification.create
+        data: {title: Recordatorio, message: "✅ ¡Listo!"}
+      - stop: listo
+  - variables:
+      wait: >-
+        {% if snooze == 'other' and mode == 'at' %}
+          {% set t = today_at(at) %}{{ ((t if t > now() else t + timedelta(days=1)) - now()).total_seconds() | int }}
+        {% else %}{{ ((minutes if snooze == 'other' else snooze) | int) * 60 }}{% endif %}
+  - action: persistent_notification.create
+    data: {title: Recordatorio, message: "⏰ Aplazado {{ (wait / 60) | round }} minutos"}
+```
 
-En modo ingress la integración no agrega un panel propio (ya lo hace hass_ingress).
+Guardalo con el id `reminder_reply` (*ID de entidad* `script.reminder_reply`).
 
-### 5. Un wizard que llama a un script
-`data/wizards/reminder.yaml` (el ejemplo que trae Wizard4All) más un destino:
+**4b. Decirle al wizard que lo llame.** Abrí el editor (link **Editor de wizards** abajo de la página de inicio de
+Wizards, con tu token de admin) → elegí *Reminder* → sección **Destinos (al enviar)** → **＋ Destino** → *Home
+Assistant* → conexión `ha`, script `reminder_reply` → **Guardar**. O editá `data/wizards/reminder.yaml` y agregá al
+final:
+
 ```yaml
 on_submit:
   - type: homeassistant
     connection: ha
-    script: reminder_reply        # script.turn_on; las respuestas llegan como variables del script
+    script: reminder_reply
 ```
-El script en HA (declará las variables como `fields`):
-```yaml
-reminder_reply:
-  alias: Respuesta al recordatorio (Wizard4All)
-  mode: restart
-  fields:
-    reply: {description: "done, o vacío si se aplazó"}
-    snooze: {description: "5, 15, 30, 60 u other"}
-    mode: {description: "in / at (cuando snooze es other)"}
-    minutes: {description: "minutos (other + in)"}
-    at: {description: "HH:MM (other + at)"}
-  sequence:
-    - if: "{{ reply == 'done' }}"
-      then:
-        - action: notify.mobile_app_telefono
-          data: {message: clear_notification, data: {tag: reminder}}
-        - stop: listo
-    - variables:
-        wait: >-
-          {% if snooze == 'other' and mode == 'at' %}
-            {% set t = today_at(at) %}{{ ((t if t > now() else t + timedelta(days=1)) - now()).total_seconds() | int }}
-          {% else %}{{ ((minutes if snooze == 'other' else snooze) | int) * 60 }}{% endif %}
-    - delay: {seconds: "{{ wait }}"}
-    - action: script.reminder_notify
-```
-Solo se envían las respuestas de los campos visibles; los ocultos no llegan, así que ante la duda usá `| default(...)`.
-Las respuestas también se pueden transformar con `data:` (Jinja); ver la [referencia YAML](yaml-reference.md#destinos-on_submit).
 
-### 6. Abrir un wizard desde una notificación
+**✅ Comprobación:** en el panel Wizards abrí *Reminder*, elegí **15 min** y tocá **Enviar**. Home Assistant muestra la
+notificación "⏰ Aplazado 15 minutos" (ícono de campana). El **historial** muestra el llamado en verde; tocalo para ver
+exactamente qué se envió y qué contestó Home Assistant.
+
+## Paso 5 — Abrir el wizard desde una notificación del celular
+
+El link a un wizard es el **nombre del panel** + `?index=` + la página del wizard, codificada para URL. Home Assistant
+lo arma solo con esta plantilla (cambiá `wizards` y `reminder`):
+
+```jinja
+/wizards?index={{ '/?w=reminder' | urlencode }}
+```
+
+→ `/wizards?index=/%3Fw%3Dreminder`. Para forzar un idioma agregá `&lang=es` dentro de las comillas:
+`'/?w=reminder&lang=es'`.
+
+Un script de prueba (*Scripts → + Crear script → Editar en YAML*); cambiá `mobile_app_mi_celular` por el tuyo
+(*Herramientas para desarrolladores → Acciones*, escribí `notify.mobile_app` para verlo):
+
 ```yaml
-- action: wizard4all.get_url
-  data: {wizard: reminder, lang: es}
-  response_variable: link            # link.url == "/wizard4all?index=%2F%3Fw%3Dreminder%26lang%3Des"
-- action: notify.mobile_app_telefono
-  data:
-    title: Lavarropas
-    message: Sacá la ropa del lavarropas
+alias: Probar notificación de Wizard4All
+sequence:
+  - variables:
+      link: "/wizards?index={{ '/?w=reminder&lang=es' | urlencode }}"
+  - action: notify.mobile_app_mi_celular
     data:
-      tag: reminder
-      clickAction: "{{ link.url }}"  # Android: tocar la notificación
-      url: "{{ link.url }}"          # iOS
-      actions:
-        - {action: URI, title: "📝 Responder", uri: "{{ link.url }}"}
+      title: Lavarropas
+      message: Sacá la ropa del lavarropas
+      data:
+        tag: reminder
+        clickAction: "{{ link }}"      # Android: tocar la notificación
+        url: "{{ link }}"              # iPhone: tocar la notificación
+        actions:
+          - action: URI
+            title: "📝 Responder"
+            uri: "{{ link }}"
 ```
-El enlace es **relativo**: la app de Home Assistant lo abre dentro de la app, con la sesión iniciada. Para correos u
-otras apps llamá al servicio con `absolute: true` y obtenés `https://<url externa>/wizard4all?index=…` (necesita
-*Ajustes → Sistema → Red → URL de Home Assistant*). Sin la integración, armá el enlace a mano: `/<panel>?index=` seguido
-de la página codificada para URL, por ejemplo `/wizard4all?index=%2F%3Fw%3Dreminder`.
 
-Los relojes Wear OS no abren enlaces: el reloj muestra la notificación y se responde desde el celular.
+**✅ Comprobación:** ejecutá el script. Tocá la notificación en el celular: la app de Home Assistant abre el wizard, ya
+logueada. Respondé y tocá **Enviar**: aparece "⏰ Aplazado…" en Home Assistant. 🎉
 
-### 7. Proteger el editor y el historial
-A través del panel, **todos** los usuarios de HA que lo ven pueden abrir también `/editor` y `/history`. El editor
-puede crear wizards que llamen a cualquier servicio con el token del servidor. Elegí una opción:
+Desde acá, usá las mismas tres piezas para tus casos: **un wizard** (en el editor), **un script** que recibe las
+respuestas y **una notificación** con el link, normalmente enviada desde una automatización.
 
-- `WIZARD4ALL_ADMIN_TOKEN=<valor largo al azar>`: el editor y el historial lo piden (queda guardado mientras dure la
-  sesión del navegador).
-- `WIZARD4ALL_EDITOR=0` cuando tus wizards estén listos: apaga el editor y el historial.
-- `require_admin: true` en el panel de ingress oculta el panel a los usuarios no administradores (entonces tampoco
-  pueden responder wizards).
+Notas:
+- El link es **relativo** (empieza con `/`): solo lo entiende la app de Home Assistant. Para un mail o un chat,
+  anteponé tu dirección externa: `https://mi-casa.example.com/wizards?index=…`.
+- Los relojes Wear OS no abren links: el reloj muestra la notificación y respondés en el celular.
 
-`X-Remote-User` es confiable solo si al servidor no se puede llegar más que a través de HA: mantené su puerto fuera de
-Internet e, idealmente, accesible solo desde el equipo de HA.
+## Paso 6 — Proteger el editor
 
-## Alternativa: modo iframe
-Elegí *Iframe* en la integración: agrega un panel en la barra lateral que carga la URL del servidor **directamente en
-el navegador**. El navegador y el celular (también fuera de casa) tienen que llegar a esa URL por su cuenta, por HTTPS
-si HA se sirve por HTTPS (el contenido mixto se bloquea). Necesitás un proxy inverso o túnel para Wizard4All y, como
-las pantallas no tienen login, un proxy con autenticación o una URL imposible de adivinar. `wizard4all.get_url`
-devuelve entonces `<url del servidor>/?w=<wizard>`. Preferí ingress salvo que tengas un motivo.
+Todo usuario de Home Assistant que vea el panel **Wizards** también puede abrir el editor y el historial, y el editor
+puede crear wizards que ejecuten cualquier script con tu token. Dejá activa una de estas:
+
+- `WIZARD4ALL_ADMIN_TOKEN` (ya está en el paso 1): el editor y el historial lo piden. Usá un texto largo al azar.
+- `WIZARD4ALL_EDITOR: "0"` cuando tus wizards estén listos: editor e historial quedan apagados.
+- `require_admin: true` en el panel `ingress:`: solo lo ven los administradores de Home Assistant (los demás usuarios
+  tampoco pueden responder wizards).
+
+Y mantené el puerto de Wizard4All **fuera de Internet**; idealmente que solo la máquina de Home Assistant llegue a él.
 
 ## Leer datos de Home Assistant
+
+Los wizards pueden mostrar valores en vivo y precargar respuestas:
+
 ```yaml
 fields:
-  - id: hour
+  - id: hora
     type: time
-    default_from: {connection: ha, entity: input_datetime.despertador}         # estado
-  - id: level
+    default_from: {connection: ha, entity: input_datetime.despertar}          # precargado con su estado
+  - id: nivel
     type: slider
     default_from: {connection: ha, entity: light.living, attribute: brightness}
   - id: info
     type: info
-    text: "Batería: {{ state('ha', 'sensor.telefono_battery_level') or '?' }}%"
+    text: "Batería: {{ state('ha', 'sensor.bateria_celular') or '?' }}%"
 ```
-Las lecturas se guardan 3 segundos en caché. Un valor que no se puede leer queda vacío; el motivo queda en el
-[historial](editor-and-history.md#historial-de-llamados) como *Carga (lectura fallida)*.
 
-## Referencia de la integración
-**Entrada de configuración** (*Ajustes → Dispositivos y servicios → Wizard4All*)
+Un `?` quiere decir que no se pudo leer el valor; el historial muestra por qué (*Carga (lectura fallida)*).
 
-| Opción | Significado |
-|---|---|
-| URL del servidor | Wizard4All tal como lo alcanza Home Assistant; se prueba con `GET /healthz` |
-| Cómo se muestra | `ingress` (panel de hass_ingress, recomendado) o `iframe` (panel que agrega esta integración) |
-| Panel (ingress) | Identificador del panel de hass_ingress, la ruta después del dominio |
-| Título / icono (iframe) | Del panel que agrega esta integración |
+## Otras formas (no recomendadas para empezar)
 
-**Servicio `wizard4all.get_url`** (devuelve una respuesta: llamalo con `response_variable`)
+- **Sin la integración Ingress:** abrir Wizard4All directo (`http://<IP>:8099/?w=reminder`). Solo funciona en casa,
+  salvo que lo publiques vos con un reverse proxy o túnel; en ese caso tenés que protegerlo, porque las pantallas de
+  los wizards no tienen login propio (ver [seguridad](security.md)).
+- **Webhooks en vez de scripts:** no hace falta token para enviar, ver
+  [destinos](destinations.md#disparador-webhook-de-home-assistant).
 
-| Campo | Obligatorio | Significado |
-|---|---|---|
-| `wizard` | sí | Id del wizard (nombre del archivo sin `.yaml`) |
-| `lang` | no | `en`, `es`… (por defecto, el idioma del navegador) |
-| `absolute` | no | Modo ingress: anteponer la URL externa de HA |
-
-Respuesta: `{url: "..."}`.
-
-¿Algo no anda? Ver [problemas frecuentes](troubleshooting.md).
+¿Algo no anda? → [problemas frecuentes](troubleshooting.md). Cada llamado, con lo enviado y lo recibido, queda en el
+[historial](editor-and-history.md#historial-de-llamados).

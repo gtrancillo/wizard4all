@@ -75,4 +75,4 @@ in nginx…). The recommended proxy is Home Assistant itself: see [Home Assistan
 behind your own reverse proxy, remember that the wizard screens have **no login**: add authentication at the proxy.
 
 ## Health check
-`GET /healthz` → `{"ok": true, "version": "…"}` (used by the Docker `HEALTHCHECK` and by the HA integration).
+`GET /healthz` → `{"ok": true, "version": "…"}` (used by the Docker `HEALTHCHECK`).

@@ -17,7 +17,7 @@ They can create wizards that call any service with the server's tokens, and the 
 
 ## Tokens and secrets
 - Secrets live in environment variables referenced as `${VAR}` in `config.yaml`, never in wizard files.
-- Use a Home Assistant token of a **non-administrator**, local-only user ([details](home-assistant.md#2-give-it-a-token-with-the-fewest-rights)).
+- Use a Home Assistant token of a **non-administrator**, local-only user ([details](home-assistant.md#step-2--let-wizard4all-talk-to-home-assistant-a-token)).
   HA cannot limit a user to some entities: a non-admin token can still call any service.
 - To send without any HA token, use an HA webhook trigger ([destinations](destinations.md#home-assistant-webhook-trigger)).
 

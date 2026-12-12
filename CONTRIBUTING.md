@@ -10,15 +10,10 @@ pytest -q                                   # server, API, conditions, JavaScrip
 pip install playwright                      # optional: browser tests of the editor run when Chromium is available
 wizard4all serve --data examples/data       # http://localhost:8099  (editor: /editor, history: /history)
 ```
-Home Assistant integration (`custom_components/wizard4all`), tested against a real HA core (Python 3.13):
-```bash
-pip install pytest-homeassistant-custom-component home-assistant-frontend
-pytest -q tests_ha
-```
 
 Rules of the code base:
-- Keep the core independent of any platform: Home Assistant-specific code lives only in `connections.py`,
-  `actions/homeassistant.py` and `custom_components/`.
+- Keep the core independent of any platform: Home Assistant-specific code lives only in `connections.py` and
+  `actions/homeassistant.py`.
 - `conditions.py` and `static/runner.js` (`cond()`) must behave identically: `test_conditions_python_and_js_agree`
   checks it, add cases there when you touch either.
 - When the schema in `models.py` changes, update `docs/yaml-reference.md`, `docs/es/yaml-reference.md` and the editor.

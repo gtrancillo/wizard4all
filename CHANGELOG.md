@@ -1,6 +1,16 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Removed
+- The optional Home Assistant integration (`custom_components/wizard4all`, HACS). It added nothing a user could see in
+  ingress mode and made the setup confusing. Wizard4All is a separate server; inside Home Assistant it is shown with a
+  [hass_ingress](https://github.com/lovelylain/hass_ingress) panel, and notification links are written with a template:
+  `/<panel>?index={{ '/?w=<wizard>' | urlencode }}`. If you installed it: delete the integration entry, then remove it in HACS.
+### Changed
+- [Home Assistant guide](docs/home-assistant.md) rewritten as a step-by-step tutorial with a check after every step
+  (English and Spanish).
+
 ## [0.2.0] - 2026-12-12
 ### Added
 - **Call history** page (`/history`, also the editor's History tab): filterable table (wizard, type, result, date range,

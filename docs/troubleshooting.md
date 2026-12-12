@@ -15,7 +15,9 @@ answered, and *Test connections* checks every connection. See [editor and histor
 | ✅ on the phone but nothing happens in HA | `script.turn_on` only starts the script | Open the script's trace in HA (*Settings → Automations & scenes → Scripts → ⋮ → Traces*) |
 | "HTTP 502 … non-JSON answer (proxy/ingress?)" on the wizard screen | Something between the browser and the server answered instead of Wizard4All (proxy timeout, server down, wrong panel URL) | Check the server runs (`/healthz`) and the ingress panel URL; the text after the colon is what the proxy said |
 | The ingress panel is blank / 502 | hass_ingress cannot reach the server | The panel URL is the server as **HA** reaches it; try `curl http://<server>:8099/healthz` from the HA host |
-| The notification opens the browser login instead of the app | The link is absolute to another host, or the app is not the HA app | Use the relative link from `wizard4all.get_url` (no `absolute`) with the HA app |
+| The notification opens the browser login instead of the app | The link is absolute to another host, or the app is not the HA app | Use a relative link (`/<panel>?index=…`, see [Home Assistant, step 5](home-assistant.md#step-5--open-the-wizard-from-a-phone-notification)) with the HA app |
+| Tapping the notification opens the panel's home page, not the wizard | The page after `?index=` is not URL-encoded | Build it with `{{ '/?w=<wizard>' \| urlencode }}` |
+| I installed "Wizard4All" from HACS and nothing happens | Up to 0.2.0 this repository had an optional HA integration; it was removed in 0.3.0 | Remove it (*Settings → Devices & services → Wizard4All → Delete*, then HACS → Wizard4All → Remove) and follow [Home Assistant](home-assistant.md) |
 | A button field looks like a text box | An outdated page cached by the browser (pre-0.2 servers) | Update the server; pages now load their scripts with a content hash |
 | "field id '…' is reserved" | A field is called `answers`, `now`, `timedelta`, `state` or `wizard` | Rename the field |
 | The editor asks for a token | `WIZARD4ALL_ADMIN_TOKEN` is set | Enter it (kept for the browser session) |

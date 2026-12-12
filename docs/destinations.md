@@ -23,7 +23,7 @@ Connection:
 connections:
   ha: {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}   # verify_tls: false for self-signed HTTPS
 ```
-Use a token of a non-administrator user: see [Home Assistant → token](home-assistant.md#2-give-it-a-token-with-the-fewest-rights).
+Use a token of a non-administrator user: see [Home Assistant → token](home-assistant.md#step-2--let-wizard4all-talk-to-home-assistant-a-token).
 
 ### Script (recommended)
 ```yaml

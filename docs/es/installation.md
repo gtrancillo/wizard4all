@@ -78,4 +78,4 @@ HA, `location /wizards/` en nginx…). El proxy recomendado es el propio Home As
 wizards **no tienen login**: agregá autenticación en el proxy.
 
 ## Chequeo de salud
-`GET /healthz` → `{"ok": true, "version": "…"}` (lo usan el `HEALTHCHECK` de Docker y la integración de HA).
+`GET /healthz` → `{"ok": true, "version": "…"}` (lo usa el `HEALTHCHECK` de Docker).
