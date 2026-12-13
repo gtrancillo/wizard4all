@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+- Editor: the YAML tab applies what you type by itself and saves with the main Save button (comments kept); it no
+  longer goes blank when you open another wizard from it.
+
 ## 0.3.1
 - Wizards can go back to Home Assistant (or to any page) when finished: `finish: url` with `finish_url: /`, or close.
   See the YAML reference.

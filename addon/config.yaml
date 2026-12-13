@@ -1,7 +1,7 @@
 # Home Assistant add-on (also called "app" in recent Home Assistant versions).
 # The image is the regular Wizard4All image of the same version, plus the add-on defaults (see Dockerfile).
 name: Wizard4All
-version: "0.3.1"
+version: "0.3.2"
 slug: wizard4all
 description: Multi-step wizards (forms) for your notifications, with a visual editor and a call history
 url: https://github.com/gtrancillo/wizard4all

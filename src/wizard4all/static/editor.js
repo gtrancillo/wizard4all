@@ -10,7 +10,7 @@
       when: 'Run only if…', contErr: 'Continue if it fails', m_script: 'script', m_service: 'service', m_event: 'event',
       ty_text: 'text', ty_textarea: 'long text', ty_number: 'number', ty_slider: 'slider', ty_toggle: 'switch', ty_select: 'list', ty_chips: 'chips (one)', ty_multichips: 'chips (several)', ty_buttons: 'big buttons', ty_date: 'date', ty_time: 'time', ty_info: 'info',
       fieldWord: 'Field', optWord: 'Option', stepWord: 'Step', nameWord: 'Name', newId: 'ID (lowercase letters, digits, - _):', discard: 'Discard unsaved changes?', delQ: 'Delete', dryNote: 'Dry-run: the send button shows what would be sent, without sending.',
-      newBtn: '＋ New', tabBuilder: 'Builder', tabYaml: 'YAML', tabHistory: 'History', yApply: 'Apply to builder', ySave: 'Save YAML as is', close: 'Close', open: 'Open', screen: 'Screen to preview' },
+      newBtn: '＋ New', tabBuilder: 'Builder', tabYaml: 'YAML', tabHistory: 'History', yHint: 'Changes here go to the builder and the preview by themselves. The Save button (top right) saves this text as it is, comments included.', yOk: 'Valid: the builder and the preview are up to date. Save to keep it.', yErr: 'There is an error (shown above): fix it before saving.', close: 'Close', open: 'Open', screen: 'Screen to preview' },
     es: { general: 'General', steps: 'Pasos', dest: 'Destinos (al enviar)', addStep: '＋ Paso', addField: '＋ Campo', addAct: '＋ Destino', title: 'Título', emoji: 'Emoji', accent: 'Color', desc: 'Descripción', submit: 'Botón de envío', done: 'Mensaje final', summary: 'Resumen (plantilla)', showIf: 'Mostrar solo si…', noCond: 'Siempre visible', addCond: '＋ condición', saved: 'Guardado', type: 'Tipo', label: 'Etiqueta', hint: 'Ayuda', required: 'Obligatorio', def: 'Valor por defecto', defTpl: 'Defecto (plantilla)', min: 'Mín', max: 'Máx', step: 'Paso', unit: 'Unidad', options: 'Opciones', addOpt: '＋ opción', fieldId: 'Id del campo', stepId: 'Id del paso', remove: 'Quitar', conn: 'Conexión', optional: '(opcional)', showTitle: 'Mostrar título en la página', finish: 'Al terminar', finStay: 'Quedarse en la pantalla final', finUrl: 'Ir a una página', finClose: 'Cerrar (o volver atrás)', finPage: 'Página', finDelay: 'Esperar (s)', finHint: 'Dentro de un panel de Home Assistant, "/" es el inicio de HA y "/lovelace/cocina" un panel. Cerrar: si la app o el navegador no dejan cerrar la página, va a la página de arriba o vuelve atrás.', link: 'Link', linkHint: 'Abre este wizard: usalo en las notificaciones (clickAction / url / uri).', confirmStep: 'Pantalla de resumen/confirmación', preview: 'Vista previa en vivo', del: 'Eliminar', up: 'Subir', down: 'Bajar', pvStep: 'Ver este paso', pvFull: 'Wizard completo (todos los pasos)', pvSummary: 'Pantalla de resumen', ignoreCond: 'Ignorar condiciones', paused: 'Vista previa en pausa hasta corregir esto:', save: 'Guardar', previewBtn: 'Vista previa', translations: 'Traducciones', oneLang: 'Un solo idioma', delWiz: 'Eliminar wizard', history: 'Historial', saveHistory: 'Guardar historial', text: 'Texto', regex: 'Patrón (regex)', eg: 'ej.', value: 'valor', on: 'activado', yes: 'sí', no: 'no',
       condJson: 'Condición compuesta all / any / not (JSON)', op_equals: 'es igual a', op_not_equals: 'es distinto de', op_in: 'es uno de', op_not_in: 'no es ninguno de', op_gt: 'mayor que', op_lt: 'menor que', op_truthy: 'tiene valor (sí/no)',
       defFrom: 'Defecto desde (conexión)', attribute: 'atributo', name: 'Nombre', headers: 'Cabeceras', body: 'Cuerpo', format: 'Formato', retries: 'Reintentos', data: 'Datos', topic: 'Tópico', payload: 'Contenido', retain: 'retener',
@@ -18,7 +18,7 @@
       when: 'Ejecutar solo si…', contErr: 'Seguir aunque falle', m_script: 'script', m_service: 'servicio', m_event: 'evento',
       ty_text: 'texto', ty_textarea: 'texto largo', ty_number: 'número', ty_slider: 'deslizador', ty_toggle: 'interruptor', ty_select: 'lista', ty_chips: 'chips (uno)', ty_multichips: 'chips (varios)', ty_buttons: 'botones grandes', ty_date: 'fecha', ty_time: 'hora', ty_info: 'información',
       fieldWord: 'Campo', optWord: 'Opción', stepWord: 'Paso', nameWord: 'Nombre', newId: 'ID (minúsculas, números, - _):', discard: '¿Descartar los cambios sin guardar?', delQ: '¿Eliminar', dryNote: 'Prueba: el botón de envío muestra lo que se enviaría, sin enviarlo.',
-      newBtn: '＋ Nuevo', tabBuilder: 'Constructor', tabYaml: 'YAML', tabHistory: 'Historial', yApply: 'Aplicar al constructor', ySave: 'Guardar YAML tal cual', close: 'Cerrar', open: 'Abrir', screen: 'Pantalla a previsualizar' },
+      newBtn: '＋ Nuevo', tabBuilder: 'Constructor', tabYaml: 'YAML', tabHistory: 'Historial', yHint: 'Lo que cambies acá pasa solo al constructor y a la vista previa. El botón Guardar (arriba a la derecha) guarda este texto tal cual, con tus comentarios.', yOk: 'Válido: el constructor y la vista previa están al día. Guardá para conservarlo.', yErr: 'Hay un error (se muestra arriba): corregilo antes de guardar.', close: 'Cerrar', open: 'Abrir', screen: 'Pantalla a previsualizar' },
   };
   let lang = localStorage.getItem('wz_uilang') || (navigator.language || 'en').slice(0, 2); if (!UI[lang]) lang = 'en';
   const t = k => UI[lang][k] || k;
@@ -36,7 +36,8 @@
   const grip = `<span class="handle" data-handle="1">${ico('grip')}</span>`;
   const TYPES = ['text', 'textarea', 'number', 'slider', 'toggle', 'select', 'chips', 'multichips', 'buttons', 'date', 'time', 'info'];
   const OPS = ['equals', 'not_equals', 'in', 'not_in', 'gt', 'lt', 'truthy'];
-  let M = null, ID = null, INFO = {}, SCHEMA = { connections: {} }, TOKEN = sessionStorage.getItem('wz_tok') || '', pv = null, dirty = false;
+  let M = null, ID = null, INFO = {}, SCHEMA = { connections: {} }, TOKEN = sessionStorage.getItem('wz_tok') || '', pv = null, dirty = false,
+    ysrc = 'file';   // what the YAML tab shows: 'file' (the saved file), 'model' (builder changed since) or 'yaml' (typed there)
 
   // ---------------------------------------------------------------- api
   async function api(path, opt = {}) {
@@ -199,7 +200,7 @@
       <div class="panel"><h4>${t('dest')}</h4>${(M.on_submit || []).map((_, i) => actHtml(i)).join('')}
         <div class="row">${['webhook', 'homeassistant', 'mqtt', 'command'].map(x => `<button class="s p" data-act="act-add" data-t="${x}">＋ ${x}</button>`).join('')}</div></div>`;
     window.scrollTo(0, sc);
-    $('#ytext').value = ''; schedulePreview();
+    schedulePreview();
   }
 
   // ---------------------------------------------------------------- events
@@ -257,7 +258,7 @@
   // The preview shows ONE screen at a time (the step being edited, the summary, or the whole flow) so there is
   // no need to click through earlier steps. It follows whatever part of the builder has the focus.
   let pt = null, pseq = 0, forceSel = null, pvTypes = {}, pvMode = '';
-  function mark() { dirty = true; schedulePreview(); }
+  function mark(fromYaml) { dirty = true; ysrc = fromYaml ? 'yaml' : 'model'; schedulePreview(); }
   function schedulePreview(ms = 350) { clearTimeout(pt); pt = setTimeout(renderPreview, ms); }
   function fillPSel() {
     const s = $('#pstep'), lg = $('#plang').value;
@@ -314,12 +315,14 @@
     if (dirty && !confirm(t('discard'))) { $('#sel').value = ID; return; }
     pv = null; ID = id;
     if (!id) { M = null; render(); return; }
-    try { const r = await api('admin/wizards/' + id); M = r.model; $('#ytext').value = r.yaml; }
+    try { const r = await api('admin/wizards/' + id); M = r.model; $('#ytext').value = r.yaml; ysrc = 'file'; $('#ymsg').textContent = t('yHint'); }
     catch (e) { M = null; showErrors(e.errors); return; }
     dirty = false; showErrors(null); history.replaceState(null, '', '?id=' + encodeURIComponent(id)); $('#home').href = './?w=' + encodeURIComponent(id); render();
   }
   async function save() {
-    try { const r = await api('admin/wizards/' + ID, { method: 'PUT', body: JSON.stringify({ model: M }) }); M = r.model; $('#ytext').value = r.yaml; dirty = false; showErrors(null); toast('✓ ' + t('saved')); render(); }
+    if (ysrc === 'yaml' && !(await yamlToModel())) return;   // the YAML has an error: nothing is saved
+    const body = ysrc === 'yaml' ? { yaml: $('#ytext').value } : { model: M };
+    try { const r = await api('admin/wizards/' + ID, { method: 'PUT', body: JSON.stringify(body) }); M = r.model; $('#ytext').value = r.yaml; ysrc = 'file'; dirty = false; showErrors(null); toast('✓ ' + t('saved')); render(); }
     catch (e) { showErrors(e.errors); }
   }
   $('#save').onclick = save;
@@ -334,11 +337,17 @@
   $$('.tabs button').forEach(b => b.onclick = async () => {
     $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     for (const k of ['b', 'y', 'h']) $('#tab-' + k).style.display = k === b.dataset.tab ? '' : 'none';
-    if (b.dataset.tab === 'y' && M) { try { $('#ytext').value = (await post('admin/validate', { model: M })).yaml; $('#ymsg').textContent = ''; } catch (e) { showErrors(e.errors); } }
+    if (b.dataset.tab === 'y' && M && ysrc === 'model') { try { $('#ytext').value = (await post('admin/validate', { model: M })).yaml; ysrc = dirty ? 'model' : 'file'; } catch (e) { showErrors(e.errors); } }
+    if (b.dataset.tab === 'y') $('#ymsg').textContent = t('yHint');
     if (b.dataset.tab === 'h') $('#tab-h').innerHTML = `<iframe src="history${ID ? '?wizard=' + encodeURIComponent(ID) : ''}" style="width:100%;height:calc(100vh - 90px);border:0;border-radius:16px;background:var(--bg)"></iframe>`;
   });
-  $('#yapply').onclick = async () => { try { const r = await post('admin/validate', { yaml: $('#ytext').value }); M = r.model; showErrors(null); mark(); render(); $('#ymsg').textContent = '✓ OK'; } catch (e) { showErrors(e.errors); } };
-  $('#ysave').onclick = async () => { try { const r = await api('admin/wizards/' + ID, { method: 'PUT', body: JSON.stringify({ yaml: $('#ytext').value }) }); M = r.model; dirty = false; showErrors(null); toast('✓ ' + t('saved')); render(); } catch (e) { showErrors(e.errors); } };
+  // YAML tab: what you type goes to the builder and the preview by itself; the Save button saves it as typed
+  async function yamlToModel() {
+    try { const r = await post('admin/validate', { yaml: $('#ytext').value }); M = r.model; showErrors(null); $('#ymsg').textContent = '✓ ' + t('yOk'); render(); return true; }
+    catch (e) { showErrors(e.errors); $('#ymsg').textContent = '⚠ ' + t('yErr'); return false; }
+  }
+  let yt;
+  $('#ytext').addEventListener('input', () => { if (!M) return; mark(true); clearTimeout(yt); yt = setTimeout(yamlToModel, 600); });
   $('#uilang').value = lang; $('#uilang').onchange = () => { lang = $('#uilang').value; localStorage.setItem('wz_uilang', lang); $('#plang').value = lang; uiTexts(); render(); };
   uiTexts();
   $('#plang').value = lang; $('#plang').onchange = () => { pv = null; renderPreview(); };
