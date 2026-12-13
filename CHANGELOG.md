@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] - 2026-12-13
 ### Added
 - **When finished** (`finish`, `finish_url`, `finish_delay`): after a successful submit the wizard can stay on the final
   screen (default), go to a page or close. Inside a Home Assistant panel the page is Home Assistant's own (`/` is HA's
