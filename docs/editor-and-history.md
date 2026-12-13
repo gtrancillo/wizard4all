@@ -21,7 +21,10 @@ at the bottom of the wizard list). Protect them with `WIZARD4ALL_ADMIN_TOKEN` or
 - **Live preview** on the right follows the step you are editing; it can also show the full wizard or the summary
   screen, and ignore conditions to see hidden steps. Errors appear next to the preview and pause it. Its theme picker
   shows the wizard in any theme without changing it; the wizard's own theme is set in General → Theme, and the theme
-  of every other wizard in General → Server default theme (saved in `config.yaml`, comments kept).
+  of every other wizard in ⚙.
+- **⚙ Server settings** (next to the language picker): default theme, default language and time zone, saved in
+  `config.yaml` as soon as you change them (its other lines and comments stay). It also has an **About** section with
+  the version and links to the repository, the documentation and the issue tracker.
 - The **🧙 Wizard4All** title at the top goes back to the wizard list.
 - **Dry-run**: in the preview, the send button renders every destination with the answers you gave **without sending
   anything**: URL, body, script variables…

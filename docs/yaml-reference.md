@@ -50,7 +50,7 @@ The look of the page: colours, button shapes, cards and progress bar. The logic 
 The first one set wins:
 1. `?theme=retro` in the page address, e.g. a notification link `…?w=reminder&theme=retro`.
 2. `theme:` in the wizard.
-3. `theme:` in `config.yaml`, the server default. The editor changes it too: General → *Server default theme*.
+3. `theme:` in `config.yaml`, the server default. The editor changes it too: ⚙ (top right) → *Default theme*.
 4. The `WIZARD4ALL_THEME` environment variable.
 5. `auto`.
 
@@ -148,6 +148,7 @@ Details and environment variables in [installation](installation.md#configyaml).
 ```yaml
 timezone: Europe/Madrid
 theme: auto          # default theme for every wizard (see Themes)
+language: es         # language of pages opened without ?lang= (unset: the browser's)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

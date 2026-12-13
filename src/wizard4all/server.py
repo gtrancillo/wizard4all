@@ -5,6 +5,7 @@ import os
 import pathlib
 import re
 import time
+from zoneinfo import ZoneInfo
 from typing import Any, Optional
 import yaml
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -103,7 +104,8 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         can_edit = editor_on and (not admin_group or bool(admin_token) or in_admin_group(request))
         return {"version": __version__, "editor": can_edit, "admin_token_required": bool(admin_token),
                 "admin_group_required": bool(admin_group),
-                "commands_allowed": allow_commands, "theme": default_theme(), "themes": list(THEMES)}
+                "commands_allowed": allow_commands, "theme": default_theme(), "themes": list(THEMES),
+                "language": load_config(data / "config.yaml").language or ""}
 
     @app.get("/api/wizards")
     async def list_wizards(lang: str = "en"):
@@ -207,31 +209,58 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
                 "field_types": ["text", "textarea", "number", "slider", "toggle", "select", "chips",
                                 "multichips", "buttons", "date", "time", "info"]}
 
-    # Server settings the editor may change. Only `theme`: config.yaml is edited line by line, so its comments and
-    # ${ENV} references stay as they are, and the result is validated before it is kept.
+    # Server settings the editor changes (the ⚙ dialog): top-level keys of config.yaml, edited line by line so its comments
+    # and ${ENV} references stay as they are; the result is validated and put back as it was if it does not load.
+    SETTINGS = ("theme", "language", "timezone")
+
     @app.get("/api/admin/settings", dependencies=[Depends(admin)])
     async def settings_get():
-        return {"theme": default_theme(), "theme_in_config": load_config(data / "config.yaml").theme,
-                "theme_env": os.environ.get("WIZARD4ALL_THEME", "")}
+        c = load_config(data / "config.yaml")
+        return {"theme": default_theme(), "theme_in_config": c.theme, "theme_env": os.environ.get("WIZARD4ALL_THEME", ""),
+                "language": c.language or "", "timezone": c.timezone or "", "timezone_env": os.environ.get("TZ", ""),
+                "themes": list(THEMES), "version": __version__}
 
     @app.put("/api/admin/settings", dependencies=[Depends(admin)])
     async def settings_put(request: Request):
         body = await request.json()
-        theme = body.get("theme") or None
-        if theme is not None and theme not in THEMES:
-            raise HTTPException(422, {"errors": [{"path": "theme", "message": f"unknown theme '{theme}'"}]})
+        if not isinstance(body, dict):
+            raise HTTPException(400, "expected a JSON object")
+        bad = lambda k, m: HTTPException(422, {"errors": [{"path": k, "message": m}]})
+        changes = {}
+        for k in SETTINGS:
+            if k not in body:
+                continue
+            v = str(body[k] or "").strip()
+            if k == "theme" and v and v not in THEMES:
+                raise bad(k, f"unknown theme '{v}'")
+            if k == "language" and v and not re.fullmatch(r"[a-z]{2,3}", v):
+                raise bad(k, "use a language code such as en or es")
+            if k == "timezone" and v:
+                try:
+                    ZoneInfo(v)
+                except Exception:
+                    raise bad(k, f"unknown time zone '{v}' (use a name such as Europe/Madrid)")
+            changes[k] = v
         path = data / "config.yaml"
         old = path.read_text(encoding="utf-8") if path.is_file() else ""
-        lines = [ln for ln in old.splitlines() if not re.match(r"theme\s*:", ln)]
-        if theme:
-            lines.append(f"theme: {theme}")
-        new = "\n".join(lines).strip("\n") + "\n" if lines else ""
-        path.write_text(new, encoding="utf-8")
+        lines = old.splitlines()
+        for k, v in changes.items():
+            at = [i for i, ln in enumerate(lines) if re.match(rf"{k}\s*:", ln)]
+            for i in reversed(at[1:]):
+                del lines[i]
+            new_line = f"{k}: {json.dumps(v) if k == 'timezone' else v}" if v else None
+            if at and new_line:
+                lines[at[0]] = new_line
+            elif at:
+                del lines[at[0]]
+            elif new_line:
+                lines.append(new_line)
+        path.write_text("\n".join(lines).strip("\n") + "\n" if any(ln.strip() for ln in lines) else "", encoding="utf-8")
         try:
             load_config(path)
         except Exception as e:
             path.write_text(old, encoding="utf-8")
-            raise HTTPException(422, {"errors": [{"path": "config.yaml", "message": str(e)}]})
+            raise bad("config.yaml", str(e))
         return await settings_get()
 
     @app.get("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])

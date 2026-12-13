@@ -240,3 +240,5 @@ class Config(Strict):
     connections: dict[str, Connection] = {}
     timezone: Optional[str] = None
     theme: Optional[Theme] = None   # default look for every wizard (else WIZARD4ALL_THEME, else auto)
+    # language of a page opened without ?lang= (else the browser's language)
+    language: Optional[str] = Field(None, pattern=r"^[a-z]{2,3}$")

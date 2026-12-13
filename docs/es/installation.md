@@ -68,6 +68,7 @@ Los secretos nunca van en los wizards: ponelos en variables de entorno y referen
 ```yaml
 timezone: Europe/Madrid          # para now() en las plantillas (nombre IANA)
 theme: auto                      # aspecto por defecto: auto | light | dark | classic | retro (?theme= en un link gana)
+language: es                     # páginas abiertas sin ?lang= (sin poner: el idioma del navegador)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}          # verify_tls: true
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

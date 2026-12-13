@@ -66,6 +66,7 @@ Secrets never go in wizard files: put them in environment variables and referenc
 ```yaml
 timezone: Europe/Madrid          # for now() in templates (IANA name)
 theme: auto                      # default look: auto | light | dark | classic | retro (?theme= in a link wins)
+language: es                     # pages opened without ?lang= (unset: the browser's language)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}          # verify_tls: true
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}
