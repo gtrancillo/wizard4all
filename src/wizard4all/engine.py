@@ -153,4 +153,5 @@ def runner_view(w: Wizard, wid: str, lang: str, tz: Optional[str], state_fn, fet
         "id": wid, "title": text(w.title), "show_title": w.show_title, "confirm": w.confirm, "emoji": w.emoji, "accent": w.accent,
         "description": text(w.description), "submit_label": text(w.submit_label),
         "done_message": text(w.done_message), "has_summary": bool(w.summary), "steps": steps,
+        "finish": w.finish, "finish_url": w.finish_url or "", "finish_delay": w.finish_delay,
     }

@@ -1,7 +1,7 @@
 services:
   wizard4all:
-    build: .
-    # image: ghcr.io/gtrancillo/wizard4all:latest     # once published
+    image: ghcr.io/gtrancillo/wizard4all:latest     # update: docker compose pull && docker compose up -d
+    # build: .                                        # or build it from this checkout instead
     container_name: wizard4all
     restart: unless-stopped
     ports: ["8099:8099"]           # behind HA ingress, better bind it to the LAN only: ["192.168.1.20:8099:8099"]

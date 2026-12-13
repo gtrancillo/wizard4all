@@ -1,6 +1,13 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [0.3.1] - 2026-12-13
+### Added
+- **When finished** (`finish`, `finish_url`, `finish_delay`): after a successful submit the wizard can stay on the final
+  screen (default), go to a page or close. Inside a Home Assistant panel the page is Home Assistant's own (`/` is HA's
+  home), opened with HA's navigation, without reloading. The final screen counts down with *Continue* and *Stay here*
+  buttons. Also in the editor (General → When finished).
+
 ## [0.3.0] - 2026-12-12
 ### Added
 - **Home Assistant add-on** (`addon/`, repository file `repository.yaml`) for Home Assistant OS / Supervised: Wizards in

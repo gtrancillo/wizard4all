@@ -1,4 +1,5 @@
 """Browser tests for the no-code editor (skipped when Playwright/Chromium are not available)."""
+import json
 import os
 import socket
 import subprocess
@@ -120,3 +121,38 @@ def test_editor_shows_the_notification_link_for_each_kind_of_panel(ha):
     link = ha.frame_locator("#f").locator("input[data-link]")
     link.wait_for()
     assert link.input_value() == "/w4a?index=%2F%3Fw%3Dhello"
+
+
+def test_finish_goes_to_a_home_assistant_page_without_reloading(ha, base):
+    """finish: url inside a HA panel moves HA itself (its router: pushState + location-changed), not the iframe."""
+    pg, settings = ha
+    wiz = ("title: Fin\nconfirm: false\nfinish: url\nfinish_url: /lovelace/cocina\nfinish_delay: 1\n"
+           "steps:\n  - id: s\n    fields:\n      - {id: ok, type: buttons, options: [{value: si, label: Sí}]}\non_submit: []\n")
+    req = urllib.request.Request(base + "/api/admin/wizards/fin", data=json.dumps({"yaml": wiz}).encode(), method="PUT",
+                                 headers={"content-type": "application/json"})
+    urllib.request.urlopen(req)
+    pg.route("http://ha.test/w4a", lambda r: r.fulfill(content_type="text/html", body=(
+        '<html><body style="margin:0"><home-assistant></home-assistant><script>window.moves=[];'
+        'addEventListener("location-changed",()=>moves.push(location.pathname))</script>'
+        '<iframe id="f" src="/api/ingress/tok/?w=fin&lang=es" style="width:100%;height:780px;border:0"></iframe></body></html>')))
+    pg.goto("http://ha.test/w4a")
+    f = pg.frame_locator("#f")
+    f.locator("text=Sí").click()
+    f.locator("text=Enviar").click()
+    f.locator("text=Continuando en 1 s…").wait_for()
+    pg.wait_for_function("window.moves.length > 0", timeout=4000)
+    assert pg.evaluate("window.moves") == ["/lovelace/cocina"]       # same document: HA's router, no reload
+
+
+def test_finish_can_be_cancelled(ha, base):
+    pg, _ = ha
+    wiz = ("title: Fin2\nconfirm: false\nfinish: url\nfinish_url: https://example.invalid/\nfinish_delay: 2\n"
+           "steps:\n  - id: s\n    fields:\n      - {id: ok, type: buttons, options: [{value: si, label: Sí}]}\non_submit: []\n")
+    req = urllib.request.Request(base + "/api/admin/wizards/fin2", data=json.dumps({"yaml": wiz}).encode(), method="PUT",
+                                 headers={"content-type": "application/json"})
+    urllib.request.urlopen(req)
+    pg.goto(base + "/?w=fin2&lang=es")
+    pg.locator("text=Sí").click(); pg.locator("text=Enviar").click()
+    pg.locator("text=Quedarme acá").click()
+    pg.wait_for_timeout(2500)
+    assert pg.url.startswith(base) and pg.locator("text=Ya podés cerrar esta pantalla.").count() == 1

@@ -384,3 +384,16 @@ def test_addon_files_are_consistent():
     assert seed["connections"]["ha"] == {"type": "homeassistant", "url": "http://supervisor/core",
                                          "token": "${SUPERVISOR_TOKEN}"}
     assert yaml.safe_load((root / "repository.yaml").read_text())["url"] == cfg["url"]
+
+
+def test_finish_options_validate_and_reach_the_view():
+    from wizard4all.engine import runner_view
+    base = {"title": "T", "steps": [{"id": "s", "fields": [{"id": "a", "type": "text", "label": "A"}]}]}
+    v = lambda m: runner_view(Wizard.model_validate(m), "x", "en", None, lambda *a: None, lambda *a: None)
+    assert (v(base)["finish"], v(base)["finish_delay"]) == ("stay", 3)
+    got = v({**base, "finish": "url", "finish_url": "/lovelace/0", "finish_delay": 0})
+    assert (got["finish"], got["finish_url"], got["finish_delay"]) == ("url", "/lovelace/0", 0)
+    assert v({**base, "finish": "close"})["finish"] == "close"
+    for bad in ({"finish": "url"}, {"finish": "url", "finish_url": " "}, {"finish": "away"}, {"finish_delay": -1}):
+        with pytest.raises(Exception):
+            Wizard.model_validate({**base, **bad})

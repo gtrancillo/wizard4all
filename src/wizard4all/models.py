@@ -182,11 +182,17 @@ class Wizard(Strict):
     history: bool = True
     show_title: bool = True   # show the big wizard title above the progress bar
     confirm: bool = True      # false: no summary/confirm screen, the last step submits
+    # after a successful submit: stay on the final screen, go to a page, or close (or go back)
+    finish: Literal["stay", "url", "close"] = "stay"
+    finish_url: Optional[str] = None   # "url" (and "close" when the window cannot close): inside a HA panel "/" is HA's home
+    finish_delay: float = Field(3, ge=0, le=600)   # seconds the final screen stays before finishing
     steps: list[Step] = Field(min_length=1)
     on_submit: list[Action] = []
 
     @model_validator(mode="after")
     def _unique(self):
+        if self.finish == "url" and not (self.finish_url or "").strip():
+            raise ValueError("finish: url needs finish_url")
         sids, fids = set(), set()
         for s in self.steps:
             if s.id in sids:
