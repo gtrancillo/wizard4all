@@ -17,9 +17,23 @@ summary: "{{ days }} days"   # Jinja; every answer is a variable
 show_title: true        # false hides the big title above the progress bar
 confirm: true           # false: no summary/confirm screen; the last step submits (the summary shows on the final screen)
 history: true           # log calls of this wizard in history.jsonl (shown in /history)
+finish: stay            # after a successful submit: stay | url | close
+finish_url: /           # url: the page to go to (also used by close when the page cannot close)
+finish_delay: 3         # seconds the final screen stays (with "Continue" and "Stay here" buttons)
 steps: [...]
 on_submit: [...]
 ```
+
+### When finished (`finish`)
+- `stay` (default): the final screen stays, with a button back to the wizard list.
+- `url`: after `finish_delay` seconds it goes to `finish_url`. Inside a Home Assistant panel the page that changes is
+  Home Assistant itself, so `/` is HA's home and `/lovelace/kitchen` a dashboard (HA's own navigation, no reload). Outside
+  HA, `/` is Wizard4All's list; full URLs (`https://…`) work everywhere.
+- `close`: closes the tab. Browsers only let a page close a tab that a script opened, and the HA app never lets it, so
+  when the page is still there it goes to `finish_url` if set, or back to the previous page, or else it says
+  "You can close this screen".
+
+If the submit fails, nothing happens automatically: the error stays on screen.
 
 ## Steps and fields
 ```yaml

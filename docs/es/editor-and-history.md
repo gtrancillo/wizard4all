@@ -15,6 +15,8 @@ enlaces al pie de la lista de wizards). Protegelos con `WIZARD4ALL_ADMIN_TOKEN` 
 - **Link** (General): la dirección que abre este wizard, lista para una notificación. Dentro de Home Assistant es la
   dirección del panel (complemento: `/<complemento>?w=<id>`; hass_ingress: `/<panel>?index=…`), fuera de HA la del
   servidor.
+- **Al terminar** (General): quedarse en la pantalla final, ir a una página (dentro de Home Assistant `/` es el inicio
+  de HA) o cerrar, a los pocos segundos. Ver [`finish`](yaml-reference.md#al-terminar-finish).
 - **Condiciones** ("Mostrar solo si…"): elegís el campo, el operador (`es igual a`, `es uno de`, `mayor que`…) y el
   valor, o combinás con todas/alguna. Las mismas condiciones deciden qué se envía.
 - **Traducciones**: cualquier texto puede ser uno solo o uno por idioma (`{en: …, es: …}`).

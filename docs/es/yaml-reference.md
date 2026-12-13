@@ -18,9 +18,23 @@ summary: "{{ dias }} días"   # Jinja; cada respuesta es una variable
 show_title: true        # false oculta el título grande sobre la barra de progreso
 confirm: true           # false: sin pantalla de resumen; el último paso envía (el resumen se ve en la pantalla final)
 history: true           # registrar los llamados de este wizard en history.jsonl (se ven en /history)
+finish: stay            # tras enviar con éxito: stay | url | close
+finish_url: /           # url: la página a la que va (close también la usa si la página no se puede cerrar)
+finish_delay: 3         # segundos que queda la pantalla final (con los botones "Continuar" y "Quedarme acá")
 steps: [...]
 on_submit: [...]
 ```
+
+### Al terminar (`finish`)
+- `stay` (por defecto): queda la pantalla final, con un botón para volver a la lista de wizards.
+- `url`: a los `finish_delay` segundos va a `finish_url`. Dentro de un panel de Home Assistant la página que cambia es
+  el propio Home Assistant: `/` es el inicio de HA y `/lovelace/cocina` un panel (con la navegación de HA, sin recargar).
+  Fuera de HA, `/` es la lista de Wizard4All; las direcciones completas (`https://…`) andan en todos lados.
+- `close`: cierra la pestaña. Los navegadores solo dejan cerrar una pestaña que abrió un script, y la app de HA nunca lo
+  deja, así que si la página sigue ahí va a `finish_url` si está puesta, si no vuelve a la página anterior, y si no hay
+  anterior dice "Ya podés cerrar esta pantalla".
+
+Si el envío falla no pasa nada automático: el error queda en pantalla.
 
 ## Pasos y campos
 ```yaml

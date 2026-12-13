@@ -8,11 +8,11 @@
     en: { next: 'Next →', back: '← Back', step: (a, b) => `Step ${a} of ${b}`, summary: 'Summary', review: 'Review and confirm.',
       sending: 'Sending…', required: 'Required', done: 'Done', close: 'You can close this screen.', logRef: 'History entry:', again: 'Start over', home: 'Home',
       failed: 'Some destinations failed', calc: 'Calculating…', yes: 'Yes', no: 'No', min: 'Minimum', max: 'Maximum', invalid: 'Invalid value',
-      confirm: 'Confirm', send: 'Send' },
+      confirm: 'Confirm', send: 'Send', goingIn: n => `Going on in ${n} s…`, closingIn: n => `Closing in ${n} s…`, goNow: 'Continue', stay: 'Stay here' },
     es: { next: 'Siguiente →', back: '← Atrás', step: (a, b) => `Paso ${a} de ${b}`, summary: 'Resumen', review: 'Revisá y confirmá.',
       sending: 'Enviando…', required: 'Obligatorio', done: 'Listo', close: 'Ya podés cerrar esta pantalla.', logRef: 'Registro en el historial:', again: 'Empezar de nuevo', home: 'Inicio',
       failed: 'Algunos destinos fallaron', calc: 'Calculando…', yes: 'Sí', no: 'No', min: 'Mínimo', max: 'Máximo', invalid: 'Valor inválido',
-      confirm: 'Confirmar', send: 'Enviar' },
+      confirm: 'Confirmar', send: 'Enviar', goingIn: n => `Continuando en ${n} s…`, closingIn: n => `Cerrando en ${n} s…`, goNow: 'Continuar', stay: 'Quedarme acá' },
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -170,14 +170,48 @@
       try {
         const r = await opts.submit(cleanA());
         if (opts.dryRun) { el.querySelector('#res').innerHTML = `<pre class="plan">${esc(JSON.stringify(r, null, 2))}</pre>`; b.disabled = false; b.textContent = label; busy = false; return; }
+        const fin = r.ok && view.finish && view.finish !== 'stay' ? view.finish : '';
         el.innerHTML = `<div class="wz"><div class="card done"><div class="e">${r.ok ? '✅' : '⚠️'}</div><h2>${r.ok ? esc(r.message || t.done) : esc(t.failed)}</h2>
-          ${r.ok ? `${r.summary ? `<div class="sum">${esc(r.summary)}</div>` : ''}<p class="d">${t.close}</p>` : `<div class="sum">${esc([r.error, ...(r.results || []).filter(x => !x.ok).map(x => x.name + ': ' + x.error)].filter(Boolean).join('\n'))}</div>${r.log_id ? `<p class="d">${t.logRef} ${esc(r.log_id)}</p>` : ''}`}
-          <div class="nav"><a class="btn-next lnk" href="${opts.homeHref || './'}">${t.home}</a></div></div></div>`;
+          ${r.ok ? `${r.summary ? `<div class="sum">${esc(r.summary)}</div>` : ''}<p class="d" id="fin">${t.close}</p>` : `<div class="sum">${esc([r.error, ...(r.results || []).filter(x => !x.ok).map(x => x.name + ': ' + x.error)].filter(Boolean).join('\n'))}</div>${r.log_id ? `<p class="d">${t.logRef} ${esc(r.log_id)}</p>` : ''}`}
+          <div class="nav">${fin ? `<button class="btn-back lnk" id="stay">${t.stay}</button><button class="btn-next" id="gonow">${t.goNow}</button>`
+            : `<a class="btn-next lnk" href="${opts.homeHref || './'}">${t.home}</a>`}</div></div></div>`;
+        if (fin) countdown(fin);
       } catch (e) { b.disabled = false; b.textContent = label; el.querySelector('#err').textContent = e.message; busy = false; }
+    }
+    // ---- after a successful submit: go to view.finish_url or close, after view.finish_delay seconds
+    function countdown(fin) {
+      let left = Math.max(0, Math.round(Number(view.finish_delay ?? 3))), timer = null, over = false;
+      const msg = el.querySelector('#fin'), stop = () => { over = true; clearInterval(timer); };
+      const go = () => { if (over) return; stop(); finishNow(fin, msg); };
+      const tick = () => { if (left <= 0) return go(); msg.textContent = (fin === 'url' ? t.goingIn : t.closingIn)(left); left--; };
+      el.querySelector('#gonow').onclick = go;
+      el.querySelector('#stay').onclick = () => { stop(); msg.textContent = t.close; el.querySelector('.nav').innerHTML = `<a class="btn-next lnk" href="${opts.homeHref || './'}">${t.home}</a>`; };
+      tick(); if (!over) timer = setInterval(tick, 1000);
+    }
+    function finishNow(fin, msg) {
+      const url = (view.finish_url || '').trim();
+      if (fin === 'url') return navigate(url);
+      try { window.close(); } catch { /* not ours to close */ }
+      setTimeout(() => {          // still here: the browser refused (tab not opened by a script, app webview, HA panel…)
+        const top = topWin();
+        if (url) navigate(url);
+        else if (top.history.length > 1) top.history.back();
+        else msg.textContent = t.close;
+      }, 300);
     }
     render();
     // getAnswers(true) -> only what the person typed/picked (not the defaults), so the editor can re-mount without freezing old defaults
     return { getStep: () => idx, getAnswers: onlyTouched => onlyTouched ? Object.fromEntries([...touched].filter(k => k in A).map(k => [k, A[k]])) : ({ ...A }) };
   }
-  g.Wizard4All = { mount, cond, esc };
+  // the page that holds us: inside a Home Assistant panel (same-origin iframe) that is HA itself, so "/" is HA's home
+  function topWin() { try { return window.top.location.href ? window.top : window; } catch { return window; } }
+  function navigate(url) {
+    const top = topWin(), dest = new URL(url || '/', top.location.href);
+    const inHA = top !== window && top.document.querySelector('home-assistant');
+    if (inHA && dest.origin === top.location.origin) {   // HA's own router: no page reload
+      top.history.pushState(null, '', dest.pathname + dest.search + dest.hash);
+      top.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+    } else top.location.href = dest.href;
+  }
+  g.Wizard4All = { mount, cond, esc, navigate };
 })(window);
