@@ -90,6 +90,8 @@ def client(tmp_path, monkeypatch):
     real = httpx.AsyncClient
 
     def handler(request):
+        if request.method == "GET" and "/api/states/" in request.url.path:   # does the script exist?
+            return httpx.Response(404 if request.url.path.endswith(".missing") else 200, json={"state": "off"})
         sent.append((request.method, str(request.url), request.headers.get("authorization"),
                      json.loads(request.content) if request.content else None))
         return httpx.Response(200, json=[])
@@ -418,3 +420,12 @@ def test_theme_comes_from_the_wizard_then_config_then_env(tmp_path, monkeypatch)
     with pytest.raises(Exception):
         Wizard.model_validate({"title": "B", "theme": "neon", **step})
     assert c.get("/static/fonts/PressStart2P-Regular.ttf").status_code == 200
+
+
+def test_a_script_that_does_not_exist_is_an_error_not_a_silent_ok(client, tmp_path):
+    (tmp_path / "wizards" / "gone.yaml").write_text(yaml.safe_dump({
+        "title": "G", "steps": [{"id": "a", "fields": [{"id": "x", "type": "text"}]}],
+        "on_submit": [{"type": "homeassistant", "connection": "ha", "script": "missing"}]}))
+    r = client.post("/api/wizards/gone/submit", json={"answers": {"x": "y"}}).json()
+    assert r["ok"] is False and "script.missing does not exist" in r["results"][0]["error"]
+    assert client.sent == []                                   # turn_on is never called

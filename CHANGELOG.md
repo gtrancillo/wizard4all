@@ -1,6 +1,12 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Fixed
+- A Home Assistant destination with a `script:` that does not exist reported success: Home Assistant answers 200 to
+  `script.turn_on` for an unknown script and only logs a warning. Wizard4All now checks the script exists first, and the
+  submit fails with "script.… does not exist in Home Assistant" (shown on screen and in the history).
+
 ## [0.4.0] - 2026-12-13
 ### Added
 - **Themes**: `auto` (light or dark, as before), `light`, `dark`, `classic` (an early-2000s desktop window) and `retro`

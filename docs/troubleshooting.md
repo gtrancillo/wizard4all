@@ -14,7 +14,8 @@ answered, and *Test connections* checks every connection. See [editor and histor
 | A value shows `?` or a default is empty | The server could not read it from HA | History → *Page load (read failed)* shows the URL and error. Then *Test connections* |
 | *Test connections*: `ConnectError` / `Name or service not known` | `url` of the connection is not reachable **from the Wizard4All container** | Use HA's IP (`http://192.168.x.x:8123`); `homeassistant.local` rarely resolves inside Docker |
 | *Test connections*: `HTTP 401` | Wrong or empty token | Check `HA_TOKEN` is set for the server (an empty `${HA_TOKEN}` gives an empty token) |
-| Submit fails with `HTTP 400` from `script/turn_on` | The script does not exist, or rejects a variable | Create/rename the script; compare the *Sent* body with the script's `fields` |
+| Submit fails with `script.… does not exist in Home Assistant` | The wizard calls a script id that HA does not have. HA often makes the id from the name when you save (e.g. `w4a_bateria_del_reloj`) | In HA open the script → ⋮ → *Information* to see its id, and put that in the wizard's `script:` |
+| Submit fails with `HTTP 400` from `script/turn_on` | The script rejects a variable | Compare the *Sent* body with the script's `fields` |
 | Submit fails with `HTTP 403`/`401` on `/api/events/…` | Events need an admin token | Use `script:` / `service:` or an HA webhook trigger |
 | ✅ on the phone but nothing happens in HA | `script.turn_on` only starts the script | Open the script's trace in HA (*Settings → Automations & scenes → Scripts → ⋮ → Traces*) |
 | "HTTP 502 … non-JSON answer (proxy/ingress?)" on the wizard screen | Something between the browser and the server answered instead of Wizard4All (proxy timeout, server down, wrong panel URL) | Check the server runs (`/healthz`) and the ingress panel URL; the text after the colon is what the proxy said |
