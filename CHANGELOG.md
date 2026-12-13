@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.2] - 2026-12-13
 ### Changed
 - Editor, YAML tab: what you type is applied to the builder and the preview by itself, and the main **Save** button
   saves the text as typed (comments included). The *Apply to builder* and *Save YAML as is* buttons are gone.
