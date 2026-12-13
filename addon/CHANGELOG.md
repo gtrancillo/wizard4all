@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+- Editor: change the server's default theme (General → Server default theme); the 🧙 Wizard4All title goes back to the
+  wizard list.
+- A `script:` that does not exist in Home Assistant now fails the submit with a clear error instead of reporting success.
+
 ## 0.4.0
 - Themes: light, dark, classic (an early-2000s desktop window) and retro 8-bit, besides auto. Per wizard (`theme:`),
   for the whole server (`theme:` in `config.yaml`) or per link (`?theme=retro`). See the YAML reference.

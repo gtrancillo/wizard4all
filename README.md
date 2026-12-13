@@ -106,7 +106,7 @@ Open it at `/?w=<file name without .yaml>`. Full reference: [docs/yaml-reference
 [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
 ## Status
-Version 0.4.0. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
+Version 0.4.1. The server, API, wizard screens, editor, history and destinations are covered by automated tests,
 including browser tests. Feedback and
 issues are welcome.
 

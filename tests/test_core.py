@@ -90,6 +90,8 @@ def client(tmp_path, monkeypatch):
     real = httpx.AsyncClient
 
     def handler(request):
+        if request.method == "GET" and "/api/states/" in request.url.path:   # does the script exist?
+            return httpx.Response(404 if request.url.path.endswith(".missing") else 200, json={"state": "off"})
         sent.append((request.method, str(request.url), request.headers.get("authorization"),
                      json.loads(request.content) if request.content else None))
         return httpx.Response(200, json=[])
@@ -418,3 +420,25 @@ def test_theme_comes_from_the_wizard_then_config_then_env(tmp_path, monkeypatch)
     with pytest.raises(Exception):
         Wizard.model_validate({"title": "B", "theme": "neon", **step})
     assert c.get("/static/fonts/PressStart2P-Regular.ttf").status_code == 200
+
+
+def test_a_script_that_does_not_exist_is_an_error_not_a_silent_ok(client, tmp_path):
+    (tmp_path / "wizards" / "gone.yaml").write_text(yaml.safe_dump({
+        "title": "G", "steps": [{"id": "a", "fields": [{"id": "x", "type": "text"}]}],
+        "on_submit": [{"type": "homeassistant", "connection": "ha", "script": "missing"}]}))
+    r = client.post("/api/wizards/gone/submit", json={"answers": {"x": "y"}}).json()
+    assert r["ok"] is False and "script.missing does not exist" in r["results"][0]["error"]
+    assert client.sent == []                                   # turn_on is never called
+
+
+def test_editor_changes_the_server_theme_keeping_config_comments(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("# my comment\ntimezone: Europe/Madrid\ntheme: dark\nconnections: {}\n")
+    c = TestClient(create_app(str(tmp_path)))
+    assert c.get("/api/admin/settings").json()["theme"] == "dark"
+    assert c.put("/api/admin/settings", json={"theme": "retro"}).json()["theme"] == "retro"
+    text = cfg.read_text()
+    assert "# my comment" in text and "timezone: Europe/Madrid" in text and text.count("theme:") == 1
+    assert c.get("/api/info").json()["theme"] == "retro"
+    assert c.put("/api/admin/settings", json={"theme": "neon"}).status_code == 422
+    assert c.put("/api/admin/settings", json={"theme": ""}).json()["theme"] == "auto" and "theme:" not in cfg.read_text()
