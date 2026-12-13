@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-13
 ### Added
 - **Themes**: `auto` (light or dark, as before), `light`, `dark`, `classic` (an early-2000s desktop window) and `retro`
   (8-bit console). Each changes the palette, the shape of buttons and cards, and the progress bar. The first one set

@@ -1,4 +1,4 @@
-FROM ghcr.io/gtrancillo/wizard4all:0.3.2
+FROM ghcr.io/gtrancillo/wizard4all:0.4.0
 COPY seed-config.yaml /seed/config.yaml
 COPY run.py /run.py
 # Data in the add-on's own config folder; editor/history only for Home Assistant administrators (Supervisor's ingress

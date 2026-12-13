@@ -107,7 +107,7 @@ Se abre en `/?w=<nombre del archivo sin .yaml>`. Referencia completa: [docs/es/y
 [Changelog](CHANGELOG.md) · [Cómo contribuir](CONTRIBUTING.md) · [Política de seguridad](SECURITY.md)
 
 ## Estado
-Versión 0.3.2. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
+Versión 0.4.0. El servidor, la API, las pantallas, el editor, el historial y los destinos tienen tests automáticos,
 incluidos tests en navegador. Comentarios e issues son bienvenidos.
 
 ## Licencia

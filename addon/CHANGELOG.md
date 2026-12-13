@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- Themes: light, dark, classic (an early-2000s desktop window) and retro 8-bit, besides auto. Per wizard (`theme:`),
+  for the whole server (`theme:` in `config.yaml`) or per link (`?theme=retro`). See the YAML reference.
+
 ## 0.3.2
 - Editor: the YAML tab applies what you type by itself and saves with the main Save button (comments kept); it no
   longer goes blank when you open another wizard from it.
