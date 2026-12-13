@@ -43,7 +43,7 @@ wizard4all = "wizard4all.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-wizard4all = ["static/*"]
+wizard4all = ["static/*", "static/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

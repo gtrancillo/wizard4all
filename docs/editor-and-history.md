@@ -19,7 +19,8 @@ at the bottom of the wizard list). Protect them with `WIZARD4ALL_ADMIN_TOKEN` or
   value, or combine with all/any. The same conditions decide what is sent.
 - **Translations**: any text can be a single text or one per language (`{en: …, es: …}`).
 - **Live preview** on the right follows the step you are editing; it can also show the full wizard or the summary
-  screen, and ignore conditions to see hidden steps. Errors appear next to the preview and pause it.
+  screen, and ignore conditions to see hidden steps. Errors appear next to the preview and pause it. Its theme picker
+  shows the wizard in any theme without changing it; the wizard's own theme is set in General → Theme.
 - **Dry-run**: in the preview, the send button renders every destination with the answers you gave **without sending
   anything**: URL, body, script variables…
 - **YAML tab**: the exact file of the open wizard. What you type goes to the builder and the preview by itself (an

@@ -397,3 +397,24 @@ def test_finish_options_validate_and_reach_the_view():
     for bad in ({"finish": "url"}, {"finish": "url", "finish_url": " "}, {"finish": "away"}, {"finish_delay": -1}):
         with pytest.raises(Exception):
             Wizard.model_validate({**base, **bad})
+
+
+def test_theme_comes_from_the_wizard_then_config_then_env(tmp_path, monkeypatch):
+    wz = tmp_path / "wizards"
+    wz.mkdir()
+    step = {"steps": [{"id": "s", "fields": [{"id": "a", "type": "text"}]}]}
+    (wz / "plain.yaml").write_text(yaml.safe_dump({"title": "P", **step}))
+    (wz / "own.yaml").write_text(yaml.safe_dump({"title": "O", "theme": "retro", **step}))
+    c = TestClient(create_app(str(tmp_path)))
+    theme = lambda wid: c.get(f"/api/wizards/{wid}").json()["theme"]
+    assert (theme("plain"), theme("own"), c.get("/api/info").json()["theme"]) == ("auto", "retro", "auto")
+    monkeypatch.setenv("WIZARD4ALL_THEME", "classic")
+    assert (theme("plain"), theme("own")) == ("classic", "retro")
+    monkeypatch.setenv("WIZARD4ALL_THEME", "nonsense")          # an unknown value falls back to auto
+    assert theme("plain") == "auto"
+    (tmp_path / "config.yaml").write_text("theme: dark\n")       # config.yaml wins over the variable
+    monkeypatch.setenv("WIZARD4ALL_THEME", "classic")
+    assert (theme("plain"), theme("own"), c.get("/api/info").json()["theme"]) == ("dark", "retro", "dark")
+    with pytest.raises(Exception):
+        Wizard.model_validate({"title": "B", "theme": "neon", **step})
+    assert c.get("/static/fonts/PressStart2P-Regular.ttf").status_code == 200

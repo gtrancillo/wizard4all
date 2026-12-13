@@ -16,6 +16,7 @@ done_message: ...       # shown after success
 summary: "{{ days }} days"   # Jinja; every answer is a variable
 show_title: true        # false hides the big title above the progress bar
 confirm: true           # false: no summary/confirm screen; the last step submits (the summary shows on the final screen)
+theme: retro            # auto | light | dark | classic | retro; unset = the server default (see Themes)
 history: true           # log calls of this wizard in history.jsonl (shown in /history)
 finish: stay            # after a successful submit: stay | url | close
 finish_url: /           # url: the page to go to (also used by close when the page cannot close)
@@ -34,6 +35,27 @@ on_submit: [...]
   "You can close this screen".
 
 If the submit fails, nothing happens automatically: the error stays on screen.
+
+### Themes (`theme`)
+The look of the page: colours, button shapes, cards and progress bar. The logic is the same in all of them.
+
+| Theme | Look |
+|---|---|
+| `auto` | Light, or dark when the device prefers it (the default) |
+| `light` | Light, rounded buttons, thin bar |
+| `dark` | Dark navy, rounded buttons with a glow on the chosen option |
+| `classic` | An early-2000s desktop window: blue title bar, beige window, bevelled grey buttons, green block bar |
+| `retro` | 8-bit console: pixel font, square buttons with hard shadows, chunky block bar |
+
+The first one set wins:
+1. `?theme=retro` in the page address, e.g. a notification link `…?w=reminder&theme=retro`.
+2. `theme:` in the wizard.
+3. `theme:` in `config.yaml`, the server default.
+4. The `WIZARD4ALL_THEME` environment variable.
+5. `auto`.
+
+The wizard's `accent` colour applies to `auto`, `light` and `dark`; `classic` and `retro` keep their own palette. The
+retro pixel font (Press Start 2P, SIL Open Font License) is served by Wizard4All itself, so it works offline.
 
 ## Steps and fields
 ```yaml
@@ -125,6 +147,7 @@ scripts, HA webhook triggers, Node-RED, n8n, MQTT…) in [destinations](destinat
 Details and environment variables in [installation](installation.md#configyaml).
 ```yaml
 timezone: Europe/Madrid
+theme: auto          # default theme for every wizard (see Themes)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

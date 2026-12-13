@@ -36,6 +36,8 @@ Comparison with other tools: [docs/alternatives.md](docs/alternatives.md).
 - Destinations in order, with `when` conditions, retries and `continue_on_error`.
 - **No-code editor** with live preview and dry-run, and a **call history** with filters and the request/answer of
   every destination.
+- **Themes**: light, dark, classic (an early-2000s desktop window) and retro 8-bit; per server, per wizard or per link
+  (`?theme=retro`).
 - Secrets stay out of wizard files (`${ENV_VARS}` in `config.yaml`).
 
 <p align="center"><img src="docs/img/editor.png" width="760" alt="Visual editor with live preview"></p>
@@ -109,4 +111,5 @@ including browser tests. Feedback and
 issues are welcome.
 
 ## License
-[MIT](LICENSE) © Gonzalo Trancillo
+[MIT](LICENSE) © Gonzalo Trancillo. The bundled Press Start 2P font is under the
+[SIL Open Font License](src/wizard4all/static/fonts/OFL.txt).

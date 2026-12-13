@@ -17,6 +17,7 @@ done_message: ...       # se muestra tras enviar con éxito
 summary: "{{ dias }} días"   # Jinja; cada respuesta es una variable
 show_title: true        # false oculta el título grande sobre la barra de progreso
 confirm: true           # false: sin pantalla de resumen; el último paso envía (el resumen se ve en la pantalla final)
+theme: retro            # auto | light | dark | classic | retro; sin poner = el del servidor (ver Temas)
 history: true           # registrar los llamados de este wizard en history.jsonl (se ven en /history)
 finish: stay            # tras enviar con éxito: stay | url | close
 finish_url: /           # url: la página a la que va (close también la usa si la página no se puede cerrar)
@@ -35,6 +36,28 @@ on_submit: [...]
   anterior dice "Ya podés cerrar esta pantalla".
 
 Si el envío falla no pasa nada automático: el error queda en pantalla.
+
+### Temas (`theme`)
+El aspecto de la página: colores, forma de los botones, tarjetas y barra de progreso. La lógica es la misma en todos.
+
+| Tema | Aspecto |
+|---|---|
+| `auto` | Claro, u oscuro si el dispositivo lo prefiere (el valor por defecto) |
+| `light` | Claro, botones redondeados, barra fina |
+| `dark` | Azul noche, botones redondeados y un halo en la opción elegida |
+| `classic` | Una ventana de escritorio de principios de los 2000: barra de título azul, ventana beige, botones grises con relieve, barra verde en bloques |
+| `retro` | Consola de 8 bits: fuente pixelada, botones cuadrados con sombra dura, barra en bloques gruesos |
+
+Gana el primero que esté puesto:
+1. `?theme=retro` en la dirección de la página, por ejemplo en el link de una notificación `…?w=reminder&theme=retro`.
+2. `theme:` en el wizard.
+3. `theme:` en `config.yaml`, el tema por defecto del servidor.
+4. La variable de entorno `WIZARD4ALL_THEME`.
+5. `auto`.
+
+El color `accent` del wizard se usa en `auto`, `light` y `dark`; `classic` y `retro` mantienen su propia paleta. La
+fuente pixelada del tema retro (Press Start 2P, licencia SIL Open Font License) la sirve el propio Wizard4All, así que
+funciona sin internet.
 
 ## Pasos y campos
 ```yaml
@@ -126,6 +149,7 @@ de Home Assistant, disparadores webhook de HA, Node-RED, n8n, MQTT…) en [desti
 Detalles y variables de entorno en [instalación](installation.md#configyaml).
 ```yaml
 timezone: Europe/Madrid
+theme: auto          # tema por defecto de todos los wizards (ver Temas)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

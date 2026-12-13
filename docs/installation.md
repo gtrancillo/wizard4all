@@ -57,6 +57,7 @@ wizard4all validate data/wizards/*.yaml
 | `WIZARD4ALL_ADMIN_GROUP` | empty | Users whose `X-Remote-User-Groups` header contains this group may use the editor and history (the add-on sets `system-admin`). Only safe behind a proxy that sets that header |
 | `WIZARD4ALL_ALLOW_FROM` | empty | Comma-separated client addresses allowed to connect; empty = anyone (the add-on allows only the ingress proxy) |
 | `TZ` | | Timezone for `now()` when `config.yaml` has no `timezone` |
+| `WIZARD4ALL_THEME` | `auto` | Default theme when `config.yaml` has no `theme`: `auto`, `light`, `dark`, `classic` or `retro` |
 | anything else | | Referenced from `config.yaml` as `${NAME}` or `${NAME:-default}`, e.g. `HA_TOKEN` |
 
 Secrets never go in wizard files: put them in environment variables and reference them from `config.yaml`.
@@ -64,6 +65,7 @@ Secrets never go in wizard files: put them in environment variables and referenc
 ## config.yaml
 ```yaml
 timezone: Europe/Madrid          # for now() in templates (IANA name)
+theme: auto                      # default look: auto | light | dark | classic | retro (?theme= in a link wins)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}          # verify_tls: true
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}
