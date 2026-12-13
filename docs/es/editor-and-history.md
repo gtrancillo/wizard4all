@@ -25,8 +25,10 @@ enlaces al pie de la lista de wizards). Protegelos con `WIZARD4ALL_ADMIN_TOKEN` 
   pausan.
 - **Prueba**: en la vista previa, el botón de envío arma cada destino con las respuestas que diste **sin enviar
   nada**: URL, cuerpo, variables del script…
-- **Pestaña YAML**: el archivo exacto. *Aplicar al constructor* lo carga en los formularios, *Guardar YAML tal
-  cual* lo escribe conservando tus comentarios (siempre validando antes).
+- **Pestaña YAML**: el archivo exacto del wizard abierto. Lo que escribas pasa solo al constructor y a la vista previa
+  (un error se ve en la vista previa); el botón **Guardar** guarda el texto tal como lo escribiste, con tus
+  comentarios, y solo si es válido. Después de un cambio en el constructor, la pestaña YAML muestra el wizard como lo
+  escribe el constructor.
 - **Pestaña Historial**: el historial de llamados del wizard abierto.
 - *Nuevo* crea un wizard (su id es el nombre del archivo `data/wizards/<id>.yaml`); *Eliminar wizard* borra el archivo.
 

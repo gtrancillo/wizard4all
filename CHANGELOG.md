@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- Editor, YAML tab: what you type is applied to the builder and the preview by itself, and the main **Save** button
+  saves the text as typed (comments included). The *Apply to builder* and *Save YAML as is* buttons are gone.
+
+### Fixed
+- Editor, YAML tab: opening another wizard while on the YAML tab left it empty until you went to the builder and back.
+
 ## [0.3.1] - 2026-12-13
 ### Added
 - **When finished** (`finish`, `finish_url`, `finish_delay`): after a successful submit the wizard can stay on the final

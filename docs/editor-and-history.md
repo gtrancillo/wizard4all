@@ -22,8 +22,9 @@ at the bottom of the wizard list). Protect them with `WIZARD4ALL_ADMIN_TOKEN` or
   screen, and ignore conditions to see hidden steps. Errors appear next to the preview and pause it.
 - **Dry-run**: in the preview, the send button renders every destination with the answers you gave **without sending
   anything**: URL, body, script variables…
-- **YAML tab**: the exact file. *Apply to builder* loads it into the forms, *Save YAML as is* writes it keeping
-  your comments (always validated first).
+- **YAML tab**: the exact file of the open wizard. What you type goes to the builder and the preview by itself (an
+  error shows in the preview); the **Save** button saves the text as you typed it, comments included, and only if it
+  is valid. After a change in the builder the YAML tab shows the wizard as the builder writes it.
 - **History tab**: the call history of the open wizard.
 - *New* creates a wizard (its id becomes the file name `data/wizards/<id>.yaml`); *Delete wizard* removes the file.
 

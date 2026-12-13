@@ -156,3 +156,17 @@ def test_finish_can_be_cancelled(ha, base):
     pg.locator("text=Quedarme acá").click()
     pg.wait_for_timeout(2500)
     assert pg.url.startswith(base) and pg.locator("text=Ya podés cerrar esta pantalla.").count() == 1
+
+
+def test_yaml_tab_follows_the_open_wizard_applies_live_and_saves_as_typed(page, base):
+    page.click('.tabs button[data-tab="y"]')
+    assert "pizza" in page.input_value("#ytext").lower()
+    page.select_option("#sel", "hello"); page.wait_for_timeout(600)
+    text = page.input_value("#ytext")
+    assert "name" in text and "pizza" not in text.lower()          # the YAML tab shows the newly opened wizard
+    edited = "# my comment\n" + text.replace("Hello", "Howdy", 1)
+    page.fill("#ytext", edited); page.wait_for_timeout(1200)
+    assert page.input_value('#tab-b input[data-p="title.en"]') == "Howdy"   # applied to the builder by itself
+    page.click("#save"); page.wait_for_timeout(800)
+    saved = json.load(urllib.request.urlopen(base + "/api/admin/wizards/hello"))["yaml"]
+    assert saved.startswith("# my comment") and "Howdy" in saved      # saved as typed, comments kept
