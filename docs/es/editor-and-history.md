@@ -23,7 +23,9 @@ enlaces al pie de la lista de wizards). Protegelos con `WIZARD4ALL_ADMIN_TOKEN` 
 - **Vista previa en vivo** a la derecha: sigue el paso que estás editando; también puede mostrar el wizard completo o la
   pantalla de resumen, e ignorar condiciones para ver pasos ocultos. Los errores aparecen junto a la vista previa y la
   pausan. Su selector de tema muestra el wizard en cualquier tema sin cambiarlo; el tema del wizard se elige en
-  General → Tema.
+  General → Tema, y el de todos los demás wizards en General → Tema por defecto del servidor (se guarda en
+  `config.yaml`, con sus comentarios).
+- El título **🧙 Wizard4All** de arriba vuelve a la lista de wizards.
 - **Prueba**: en la vista previa, el botón de envío arma cada destino con las respuestas que diste **sin enviar
   nada**: URL, cuerpo, variables del script…
 - **Pestaña YAML**: el archivo exacto del wizard abierto. Lo que escribas pasa solo al constructor y a la vista previa

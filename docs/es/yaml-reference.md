@@ -51,7 +51,7 @@ El aspecto de la página: colores, forma de los botones, tarjetas y barra de pro
 Gana el primero que esté puesto:
 1. `?theme=retro` en la dirección de la página, por ejemplo en el link de una notificación `…?w=reminder&theme=retro`.
 2. `theme:` en el wizard.
-3. `theme:` en `config.yaml`, el tema por defecto del servidor.
+3. `theme:` en `config.yaml`, el tema por defecto del servidor. También se cambia desde el editor: General → *Tema por defecto del servidor*.
 4. La variable de entorno `WIZARD4ALL_THEME`.
 5. `auto`.
 

@@ -3,6 +3,7 @@ import hmac
 import json
 import os
 import pathlib
+import re
 import time
 from typing import Any, Optional
 import yaml
@@ -205,6 +206,33 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
                 "commands_allowed": allow_commands,
                 "field_types": ["text", "textarea", "number", "slider", "toggle", "select", "chips",
                                 "multichips", "buttons", "date", "time", "info"]}
+
+    # Server settings the editor may change. Only `theme`: config.yaml is edited line by line, so its comments and
+    # ${ENV} references stay as they are, and the result is validated before it is kept.
+    @app.get("/api/admin/settings", dependencies=[Depends(admin)])
+    async def settings_get():
+        return {"theme": default_theme(), "theme_in_config": load_config(data / "config.yaml").theme,
+                "theme_env": os.environ.get("WIZARD4ALL_THEME", "")}
+
+    @app.put("/api/admin/settings", dependencies=[Depends(admin)])
+    async def settings_put(request: Request):
+        body = await request.json()
+        theme = body.get("theme") or None
+        if theme is not None and theme not in THEMES:
+            raise HTTPException(422, {"errors": [{"path": "theme", "message": f"unknown theme '{theme}'"}]})
+        path = data / "config.yaml"
+        old = path.read_text(encoding="utf-8") if path.is_file() else ""
+        lines = [ln for ln in old.splitlines() if not re.match(r"theme\s*:", ln)]
+        if theme:
+            lines.append(f"theme: {theme}")
+        new = "\n".join(lines).strip("\n") + "\n" if lines else ""
+        path.write_text(new, encoding="utf-8")
+        try:
+            load_config(path)
+        except Exception as e:
+            path.write_text(old, encoding="utf-8")
+            raise HTTPException(422, {"errors": [{"path": "config.yaml", "message": str(e)}]})
+        return await settings_get()
 
     @app.get("/api/admin/wizards/{wid}", dependencies=[Depends(admin)])
     async def admin_get(wid: str):

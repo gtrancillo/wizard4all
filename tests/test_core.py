@@ -429,3 +429,16 @@ def test_a_script_that_does_not_exist_is_an_error_not_a_silent_ok(client, tmp_pa
     r = client.post("/api/wizards/gone/submit", json={"answers": {"x": "y"}}).json()
     assert r["ok"] is False and "script.missing does not exist" in r["results"][0]["error"]
     assert client.sent == []                                   # turn_on is never called
+
+
+def test_editor_changes_the_server_theme_keeping_config_comments(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("# my comment\ntimezone: Europe/Madrid\ntheme: dark\nconnections: {}\n")
+    c = TestClient(create_app(str(tmp_path)))
+    assert c.get("/api/admin/settings").json()["theme"] == "dark"
+    assert c.put("/api/admin/settings", json={"theme": "retro"}).json()["theme"] == "retro"
+    text = cfg.read_text()
+    assert "# my comment" in text and "timezone: Europe/Madrid" in text and text.count("theme:") == 1
+    assert c.get("/api/info").json()["theme"] == "retro"
+    assert c.put("/api/admin/settings", json={"theme": "neon"}).status_code == 422
+    assert c.put("/api/admin/settings", json={"theme": ""}).json()["theme"] == "auto" and "theme:" not in cfg.read_text()

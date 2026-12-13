@@ -2,6 +2,10 @@
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- Editor: General → *Server default theme* changes `theme:` in `config.yaml` (other lines and comments kept).
+- Editor: the 🧙 Wizard4All title goes back to the wizard list.
+
 ### Fixed
 - A Home Assistant destination with a `script:` that does not exist reported success: Home Assistant answers 200 to
   `script.turn_on` for an unknown script and only logs a warning. Wizard4All now checks the script exists first, and the
