@@ -170,6 +170,10 @@ Action = Annotated[Union[WebhookAction, HomeAssistantAction, MqttAction, Command
                    Field(discriminator="type")]
 
 
+THEMES = ("auto", "light", "dark", "classic", "retro")
+Theme = Literal["auto", "light", "dark", "classic", "retro"]
+
+
 class Wizard(Strict):
     version: int = 1
     title: I18n
@@ -182,6 +186,7 @@ class Wizard(Strict):
     history: bool = True
     show_title: bool = True   # show the big wizard title above the progress bar
     confirm: bool = True      # false: no summary/confirm screen, the last step submits
+    theme: Optional[Theme] = None   # look of the page; unset = the server default (config.yaml theme); ?theme= wins
     # after a successful submit: stay on the final screen, go to a page, or close (or go back)
     finish: Literal["stay", "url", "close"] = "stay"
     finish_url: Optional[str] = None   # "url" (and "close" when the window cannot close): inside a HA panel "/" is HA's home
@@ -234,3 +239,4 @@ Connection = Annotated[Union[HAConnection, HttpConnection, MqttConnection], Fiel
 class Config(Strict):
     connections: dict[str, Connection] = {}
     timezone: Optional[str] = None
+    theme: Optional[Theme] = None   # default look for every wizard (else WIZARD4ALL_THEME, else auto)

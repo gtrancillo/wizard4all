@@ -22,6 +22,12 @@ const qs = own.get('w') ? own : (panelQuery() || own);
 // only a language code may reach the page (it is put into links): anything else falls back to the browser's language
 const pickLang = x => /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(x || '') ? x : null;
 const lang = pickLang(qs.get('lang')) || pickLang((navigator.language || 'en').slice(0, 2)) || 'en';
+// look of the page: ?theme= wins, then the wizard's own theme, then the server default (config.yaml / WIZARD4ALL_THEME)
+const THEMES = ['auto', 'light', 'dark', 'classic', 'retro'];
+const urlTheme = THEMES.includes(qs.get('theme')) ? qs.get('theme') : null;
+const keep = (lang ? '&lang=' + lang : '') + (urlTheme ? '&theme=' + urlTheme : '');   // carried over to the next page
+function setTheme(x) { document.documentElement.dataset.theme = THEMES.includes(x) ? x : 'auto'; }
+if (urlTheme) setTheme(urlTheme);
 // read a response as JSON; anything else (a proxy's HTML error page, a timeout text…) becomes a readable error
 async function readJson(r) {
   const text = await r.text();
@@ -32,14 +38,16 @@ const api = (p, o) => fetch('api/' + p, o).then(async r => { const j = await rea
 const L = { es: { title: 'Asistentes', pick: '¿Qué querés configurar?', empty: 'No hay wizards todavía.', edit: 'Editor de wizards', hist: 'Historial de llamados' }, en: { title: 'Wizards', pick: 'What do you want to set up?', empty: 'No wizards yet.', edit: 'Wizard editor', hist: 'Call history' } }[lang] || {};
 async function home() {
   const [l, info] = await Promise.all([api('wizards?lang=' + lang), api('info')]);
+  setTheme(urlTheme || info.theme);
   app.innerHTML = `<div class="wz"><h1>${Wizard4All.esc(L.title)}</h1><p class="sub">${Wizard4All.esc(L.pick)}</p><div class="list">` +
-    (l.map(w => `<a class="item" href="?w=${encodeURIComponent(w.id)}&lang=${lang}"><span class="e">${Wizard4All.esc(w.emoji || '🧙')}</span><div><b>${Wizard4All.esc(w.title)}</b><span>${Wizard4All.esc(w.description)}</span></div></a>`).join('') || `<p class="sub">${L.empty}</p>`) +
+    (l.map(w => `<a class="item" href="?w=${encodeURIComponent(w.id)}${keep}"><span class="e">${Wizard4All.esc(w.emoji || '🧙')}</span><div><b>${Wizard4All.esc(w.title)}</b><span>${Wizard4All.esc(w.description)}</span></div></a>`).join('') || `<p class="sub">${L.empty}</p>`) +
     `</div>${info.editor ? `<a class="edit" href="editor">${L.edit}</a> <a class="edit" href="history">${L.hist}</a>` : ''}</div>`;
 }
 async function run(id) {
   const view = await api(`wizards/${encodeURIComponent(id)}?lang=${lang}`);
   document.title = view.title;
-  Wizard4All.mount(app, view, { lang, homeHref: './?lang=' + lang,
+  setTheme(urlTheme || view.theme);
+  Wizard4All.mount(app, view, { lang, homeHref: './?' + keep.slice(1),
     preview: async a => (await api(`wizards/${id}/preview?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: a }) })).summary,
     submit: async a => { const r = await fetch(`api/wizards/${id}/submit?lang=${lang}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: a }) });
       const j = await readJson(r);

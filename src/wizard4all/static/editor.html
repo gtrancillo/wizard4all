@@ -35,6 +35,7 @@ button.p{background:var(--acc);color:#fff}button.g{background:var(--ok);color:#0
 #preview .panel{margin-bottom:0}
 #pv.stale{opacity:.4;transition:opacity .2s}
 #pv .wz{padding:4px 2px 14px}
+#pv[data-theme]{border-radius:12px;padding:0 8px}
 #perrs{display:none;background:#e5484d22;border:1px solid var(--bad);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:12.5px}
 #perrs code{font-size:12px}
 .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut);margin:6px 0}
@@ -70,7 +71,7 @@ button.s,a.s{display:inline-flex;align-items:center;justify-content:center;gap:6
     <div id="tab-y" style="display:none"><div class="panel"><div class="hint2" id="ymsg"></div><textarea id="ytext" rows="34" spellcheck="false"></textarea></div></div>
     <div id="tab-h" style="display:none"></div>
   </div>
-  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span style="display:flex;gap:6px;align-items:center"><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select><button class="s" id="pclose" data-tt="close" title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></h4>
+  <div id="preview"><div class="panel"><h4><span id="ptitle">Live preview</span><span style="display:flex;gap:6px;align-items:center"><select id="ptheme" style="width:auto;max-width:140px" aria-label="Theme"></select><select id="plang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select><button class="s" id="pclose" data-tt="close" title="Close" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></h4>
     <select id="pstep" data-tt="screen" aria-label="Screen to preview"></select>
     <label class="chk" id="pallw"><input type="checkbox" id="pall" checked> <span id="pallt">Ignore conditions</span></label>
     <div id="perrs"></div>

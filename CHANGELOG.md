@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [0.4.0] - 2026-12-13
+### Added
+- **Themes**: `auto` (light or dark, as before), `light`, `dark`, `classic` (an early-2000s desktop window) and `retro`
+  (8-bit console). Each changes the palette, the shape of buttons and cards, and the progress bar. The first one set
+  wins: `?theme=` in the address, `theme:` in the wizard, `theme:` in `config.yaml`, `WIZARD4ALL_THEME`, `auto`.
+  In the editor: General → Theme, and a theme picker on the live preview. The retro pixel font (Press Start 2P, SIL Open
+  Font License) is bundled.
+
 ## [0.3.2] - 2026-12-13
 ### Changed
 - Editor, YAML tab: what you type is applied to the builder and the preview by itself, and the main **Save** button

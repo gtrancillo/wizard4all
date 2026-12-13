@@ -59,6 +59,7 @@ wizard4all validate data/wizards/*.yaml
 | `WIZARD4ALL_ADMIN_GROUP` | vacío | Los usuarios cuya cabecera `X-Remote-User-Groups` incluye este grupo pueden usar el editor y el historial (el complemento pone `system-admin`). Solo es seguro detrás de un proxy que ponga esa cabecera |
 | `WIZARD4ALL_ALLOW_FROM` | vacío | Direcciones de cliente permitidas, separadas por comas; vacío = cualquiera (el complemento solo permite el proxy de ingress) |
 | `TZ` | | Zona horaria de `now()` si `config.yaml` no define `timezone` |
+| `WIZARD4ALL_THEME` | `auto` | Tema por defecto si `config.yaml` no define `theme`: `auto`, `light`, `dark`, `classic` o `retro` |
 | cualquier otra | | Se usa desde `config.yaml` como `${NOMBRE}` o `${NOMBRE:-defecto}`, por ejemplo `HA_TOKEN` |
 
 Los secretos nunca van en los wizards: ponelos en variables de entorno y referencialos desde `config.yaml`.
@@ -66,6 +67,7 @@ Los secretos nunca van en los wizards: ponelos en variables de entorno y referen
 ## config.yaml
 ```yaml
 timezone: Europe/Madrid          # para now() en las plantillas (nombre IANA)
+theme: auto                      # aspecto por defecto: auto | light | dark | classic | retro (?theme= en un link gana)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}          # verify_tls: true
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

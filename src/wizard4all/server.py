@@ -18,7 +18,7 @@ from .connections import Connections
 from .engine import AnswerError, clean_answers, runner_view
 from .i18n import tr
 from .journal import Journal, describe, public_results
-from .models import Wizard
+from .models import THEMES, Wizard
 from .templating import make_context, render_str
 
 STATIC = pathlib.Path(__file__).parent / "static"
@@ -61,6 +61,10 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     def tz() -> Optional[str]:
         return load_config(data / "config.yaml").timezone or os.environ.get("TZ") or None
 
+    def default_theme() -> str:   # config.yaml theme, else WIZARD4ALL_THEME, else auto
+        env = os.environ.get("WIZARD4ALL_THEME", "").strip().lower()
+        return load_config(data / "config.yaml").theme or (env if env in THEMES else "auto")
+
     def in_admin_group(request: Request) -> bool:
         groups = request.headers.get("x-remote-user-groups", "")
         return bool(admin_group) and admin_group in {g.strip() for g in groups.split(",")}
@@ -98,7 +102,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
         can_edit = editor_on and (not admin_group or bool(admin_token) or in_admin_group(request))
         return {"version": __version__, "editor": can_edit, "admin_token_required": bool(admin_token),
                 "admin_group_required": bool(admin_group),
-                "commands_allowed": allow_commands}
+                "commands_allowed": allow_commands, "theme": default_theme(), "themes": list(THEMES)}
 
     @app.get("/api/wizards")
     async def list_wizards(lang: str = "en"):
@@ -115,6 +119,7 @@ def create_app(data_dir: Optional[str] = None) -> FastAPI:
     def view_of(w: Wizard, wid: str, lang: str, log: bool = False) -> dict:
         c = conns()
         view = runner_view(w, wid, lang, tz(), c.state_fn(), c.fetch_default)
+        view["theme"] = w.theme or default_theme()
         if log and c.reads and w.history:   # the page opened but some value could not be read: keep why
             journal.add({"kind": "load", "wizard": wid, "lang": lang, "ok": False, "reads": c.reads})
         return view
