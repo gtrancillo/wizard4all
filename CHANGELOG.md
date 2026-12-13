@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.4.1] - 2026-12-13
 ### Added
 - Editor: General → *Server default theme* changes `theme:` in `config.yaml` (other lines and comments kept).
 - Editor: the 🧙 Wizard4All title goes back to the wizard list.
