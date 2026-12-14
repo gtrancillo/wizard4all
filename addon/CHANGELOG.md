@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+- Editor: a ⚙ button opens the server settings (default theme, default language, time zone) and an About section.
+- `language:` in `config.yaml`: the language of pages opened without `?lang=`.
+
 ## 0.4.1
 - Editor: change the server's default theme (General → Server default theme); the 🧙 Wizard4All title goes back to the
   wizard list.

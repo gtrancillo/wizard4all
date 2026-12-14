@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.4.2] - 2026-12-14
 ### Added
 - Editor: a ⚙ button next to the language picker opens the server settings: default theme, default language and time
   zone, saved in `config.yaml` (other lines and comments kept). It also has an About section (version, repository,
