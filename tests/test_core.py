@@ -442,3 +442,17 @@ def test_editor_changes_the_server_theme_keeping_config_comments(tmp_path):
     assert c.get("/api/info").json()["theme"] == "retro"
     assert c.put("/api/admin/settings", json={"theme": "neon"}).status_code == 422
     assert c.put("/api/admin/settings", json={"theme": ""}).json()["theme"] == "auto" and "theme:" not in cfg.read_text()
+
+
+def test_settings_language_and_timezone(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("# keep me\ntimezone: Europe/Madrid  # old\n")
+    c = TestClient(create_app(str(tmp_path)))
+    s = c.put("/api/admin/settings", json={"language": "es", "timezone": "America/Guayaquil"}).json()
+    assert (s["language"], s["timezone"]) == ("es", "America/Guayaquil")
+    assert c.get("/api/info").json()["language"] == "es"
+    assert "# keep me" in cfg.read_text() and cfg.read_text().count("timezone:") == 1
+    assert c.put("/api/admin/settings", json={"timezone": "Mars/Olympus"}).status_code == 422
+    assert c.put("/api/admin/settings", json={"language": "Spanish"}).status_code == 422
+    assert c.put("/api/admin/settings", json={"language": ""}).json()["language"] == ""
+    assert "language:" not in cfg.read_text() and "America/Guayaquil" in cfg.read_text()

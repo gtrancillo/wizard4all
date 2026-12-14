@@ -51,7 +51,7 @@ El aspecto de la página: colores, forma de los botones, tarjetas y barra de pro
 Gana el primero que esté puesto:
 1. `?theme=retro` en la dirección de la página, por ejemplo en el link de una notificación `…?w=reminder&theme=retro`.
 2. `theme:` en el wizard.
-3. `theme:` en `config.yaml`, el tema por defecto del servidor. También se cambia desde el editor: General → *Tema por defecto del servidor*.
+3. `theme:` en `config.yaml`, el tema por defecto del servidor. También se cambia desde el editor: ⚙ (arriba a la derecha) → *Tema por defecto*.
 4. La variable de entorno `WIZARD4ALL_THEME`.
 5. `auto`.
 
@@ -150,6 +150,7 @@ Detalles y variables de entorno en [instalación](installation.md#configyaml).
 ```yaml
 timezone: Europe/Madrid
 theme: auto          # tema por defecto de todos los wizards (ver Temas)
+language: es         # idioma de las páginas abiertas sin ?lang= (sin poner: el del navegador)
 connections:
   ha:     {type: homeassistant, url: "${HA_URL}", token: "${HA_TOKEN}"}
   api:    {type: http, base_url: https://example.com/api, headers: {Authorization: "Bearer ${API_TOKEN}"}}

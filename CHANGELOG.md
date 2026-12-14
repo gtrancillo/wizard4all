@@ -1,6 +1,14 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [0.4.2] - 2026-12-14
+### Added
+- Editor: a ⚙ button next to the language picker opens the server settings: default theme, default language and time
+  zone, saved in `config.yaml` (other lines and comments kept). It also has an About section (version, repository,
+  documentation, issue tracker). The default theme moved there from General.
+- `language:` in `config.yaml`: the language of pages opened without `?lang=` (unset: the browser's), also the editor's
+  until you pick one.
+
 ## [0.4.1] - 2026-12-13
 ### Added
 - Editor: General → *Server default theme* changes `theme:` in `config.yaml` (other lines and comments kept).

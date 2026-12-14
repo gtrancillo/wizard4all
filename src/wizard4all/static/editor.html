@@ -51,6 +51,13 @@ button.s,a.s{display:inline-flex;align-items:center;justify-content:center;gap:6
   #layout{padding-bottom:80px}
 }
 .warn{color:var(--bad);font-size:12px}
+#settings{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--txt);box-shadow:0 20px 60px #0006}
+#settings::backdrop{background:#0008}
+#settings .panel{box-shadow:none;margin:0}
+#settings h5{margin:16px 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#settings .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#settings .links a{background:var(--card2);color:var(--txt);text-decoration:none;padding:7px 11px;border-radius:10px;font-size:13px;font-weight:600}
+#settings .ok{color:var(--ok)}
 </style></head>
 <body>
 <div id="top">
@@ -60,9 +67,11 @@ button.s,a.s{display:inline-flex;align-items:center;justify-content:center;gap:6
   <button class="s d" id="del" title="Delete wizard" aria-label="Delete wizard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v7M14 10v7"/></svg></button>
   <span style="flex:1"></span>
   <select id="uilang" style="width:70px"><option value="en">EN</option><option value="es">ES</option></select>
+  <button class="s" id="gear" data-tt="settings" title="Settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <a class="s" style="text-decoration:none;color:var(--txt);padding:7px 11px" href="./" id="home" data-tt="open" title="Open" aria-label="Open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg></a>
   <button class="s g" id="save"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><path d="M8 21v-7h8v7"/></svg> <span id="savet">Save</span></button>
 </div>
+<dialog id="settings"><div class="panel" id="setbody"></div></dialog>
 <div id="layout">
   <div>
     <div id="errs"></div>
