@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to this project are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+### Added
+- Editor: the options of a field can be dragged to reorder them, and sorted by value with **Ascending** / **Descending**
+  (as numbers when every value is a number, else as text).
+
 ## [0.4.2] - 2026-12-14
 ### Added
 - Editor: a ⚙ button next to the language picker opens the server settings: default theme, default language and time

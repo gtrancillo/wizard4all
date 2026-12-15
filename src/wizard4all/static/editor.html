@@ -22,6 +22,8 @@ button.p{background:var(--acc);color:#fff}button.g{background:var(--ok);color:#0
 .field{border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;background:var(--card);margin-top:8px;margin-bottom:8px}
 .head{display:flex;gap:6px;align-items:center}.head b{flex:1}
 .handle{cursor:grab;color:var(--mut);padding:0 6px;user-select:none}
+.row>.handle{flex:none;min-width:0;padding:0 2px}
+.row.opt.dragover{outline:2px dashed var(--acc);border-radius:8px}
 .dragover{outline:2px dashed var(--acc)}
 .tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{background:var(--card2);color:var(--txt)}.tabs button.on{background:var(--acc);color:#fff}
 #errs{background:#e5484d22;border:1px solid var(--bad);border-radius:12px;padding:10px;margin-bottom:12px;display:none;font-size:13px}

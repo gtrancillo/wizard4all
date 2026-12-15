@@ -11,7 +11,9 @@ enlaces al pie de la lista de wizards). Protegelos con `WIZARD4ALL_ADMIN_TOKEN` 
 
 - **Pestaña Constructor**: opciones generales (título, emoji, color, descripción, resumen, mensaje final, "pantalla de
   resumen/confirmación", "guardar historial"), pasos, campos y destinos como formularios. Arrastrá las manijas para
-  reordenar; ▲▼ también sirven.
+  reordenar; ▲▼ también sirven. Las opciones de un campo (botones, chips, listas) también tienen manijas, y botones
+  **Ascendente** / **Descendente** que las ordenan por su valor: como números si todos los valores son números (5, 15,
+  30, 120), si no como texto.
 - **Link** (General): la dirección que abre este wizard, lista para una notificación. Dentro de Home Assistant es la
   dirección del panel (complemento: `/<complemento>?w=<id>`; hass_ingress: `/<panel>?index=…`), fuera de HA la del
   servidor.

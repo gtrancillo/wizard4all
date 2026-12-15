@@ -11,6 +11,8 @@ at the bottom of the wizard list). Protect them with `WIZARD4ALL_ADMIN_TOKEN` or
 
 - **Builder tab**: general options (title, emoji, color, description, summary, done message, "summary/confirm screen",
   "keep history"), steps, fields and destinations as forms. Drag the handles to reorder; ▲▼ also work.
+  The options of a field (buttons, chips, lists) have handles too, and **Ascending** / **Descending** buttons that sort
+  them by their value: as numbers when every value is a number (5, 15, 30, 120), else as text.
 - **Link** (General): the address that opens this wizard, ready for a notification. Inside Home Assistant it is the
   panel's address (add-on: `/<add-on>?w=<id>`; hass_ingress: `/<panel>?index=…`), elsewhere the server's own.
 - **When finished** (General): stay on the final screen, go to a page (inside Home Assistant `/` is HA's home) or

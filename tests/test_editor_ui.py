@@ -196,3 +196,25 @@ def test_editor_preview_theme_picker(page, base):
     page.wait_for_function("document.querySelector('#pv').dataset.theme === 'dark'")
     page.select_option("#ptheme", "")
     page.wait_for_function("['auto','light','dark','classic','retro'].includes(document.querySelector('#pv').dataset.theme) && document.querySelector('#pv').dataset.theme !== 'dark'")
+
+
+def test_options_can_be_sorted_and_dragged(page, base):
+    wiz = ("title: Ord\nsteps:\n  - id: s\n    fields:\n      - id: m\n        type: buttons\n        options:\n"
+           "          - {value: 30, label: '30'}\n          - {value: 5, label: '5'}\n          - {value: 120, label: '120'}\n"
+           "      - id: c\n        type: chips\n        options: [{value: rojo}, {value: azul}, {value: verde}]\non_submit: []\n")
+    req = urllib.request.Request(base + "/api/admin/wizards/ord", data=json.dumps({"yaml": wiz}).encode(), method="PUT",
+                                 headers={"content-type": "application/json"})
+    urllib.request.urlopen(req)
+    page.goto(base + "/editor"); page.locator("#pv .card").wait_for()
+    page.select_option("#sel", "ord"); page.locator('[data-drag="steps.0.fields.0.options"]').first.wait_for()
+    opts = lambda n: page.eval_on_selector_all(f'[data-drag="steps.0.fields.{n}.options"] input[data-p$=".value"]',
+                                               "xs => xs.map(x => x.value)")
+    page.click('[data-act=opt-sort][data-d="1"][data-p="steps.0.fields.0.options"]')
+    assert opts(0) == ["5", "30", "120"]                         # numbers as numbers, not as text
+    page.click('[data-act=opt-sort][data-d="-1"][data-p="steps.0.fields.0.options"]')
+    assert opts(0) == ["120", "30", "5"]
+    page.click('[data-act=opt-sort][data-d="1"][data-p="steps.0.fields.1.options"]')
+    assert opts(1) == ["azul", "rojo", "verde"]
+    rows = page.locator('[data-drag="steps.0.fields.0.options"]')
+    rows.nth(2).locator("[data-handle]").drag_to(rows.nth(0))
+    assert opts(0) == ["5", "120", "30"]
